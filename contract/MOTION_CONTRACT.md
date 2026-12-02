@@ -1,10 +1,10 @@
 # Kritva Motion Contract v0.1.0-draft
 
 Task: KOS-MOTION-001 (approved by the owner in chat on 2026-11-02)
-Status: DRAFT revision 5 (after three cross-check reviews and one scope clarification), not independently reviewed, not tagged. Nothing here is accepted, weighted or credited, and no other repository may rely on it until it is reviewed and tagged v0.1.0.
+Status: DRAFT revision 6 (revision 5 plus the preview-tag clarification of D-190), not independently reviewed. After this revision merges it is identified by an annotated v0.1.0 PREVIEW tag, which is not a release and not an approval; section 16 stays PROVISIONAL. Nothing here is accepted, weighted or credited by this file, and another repository may rely on the tagged revision only as a provisional dependency.
 Authority: this is the sole normative source for the public command, state, event and backend interfaces. Schemas ([motion-command.schema.json](motion-command.schema.json) and the others) are machine-readable renderings of it; on any conflict this document wins and the schema is corrected. Error codes are defined in [ERROR_CODES.md](ERROR_CODES.md). Rationale is in [MOTION_DECISIONS.md](../architecture/MOTION_DECISIONS.md); architecture is in [MOTION_ARCHITECTURE.md](../architecture/MOTION_ARCHITECTURE.md).
 
-The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. A section marked PROVISIONAL depends on an unpinned upstream contract and MUST NOT be frozen in a tagged release until that contract is pinned.
+The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. A section marked PROVISIONAL depends on an unpinned upstream contract and MUST NOT be frozen in a tagged release until that contract is pinned. A v0.1.0 PREVIEW tag (D-190) identifies a revision and does not freeze a PROVISIONAL section: such a section carries no compatibility promise until the upstream contract is pinned and may change in a later revision without a MAJOR version.
 
 ## 1. Conventions and versioning
 
