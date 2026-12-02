@@ -5,7 +5,7 @@ V2-M2-MOTION-001, V2-M2-MOTION-002, V2-M2-MOTION-003 and V2-M2-MOTION-004 are cl
 | Milestone | Status | Evidence |
 |---|---|---|
 | V2-M0-MOTION-001 | BASELINE MERGED, NOT CLOSED (KOS-MOTION-M0-001 baselined in v11, D-117; task accepted by the owner 2026-11-07; central approval pending) | review REV-005 approved (D-114); [REV-005-GOVERNANCE-BASELINE.md](reviews/REV-005-GOVERNANCE-BASELINE.md) |
-| V2-M1-MOTION-001 | KOS-MOTION-001 ACCEPTED by the owner 2026-11-05 (interim, not independent); contract draft and untagged | tasks/KOS-MOTION-001/REVIEW.md, EVIDENCE.json |
+| V2-M1-MOTION-001 | KOS-MOTION-001 ACCEPTED by the owner 2026-11-05 (interim, not independent); contract revision 6 is a draft with a v0.1.0 PREVIEW tag approved in D-190 and created after the merge that adds the record; record proposed, not yet approved | tasks/KOS-MOTION-001/REVIEW.md, EVIDENCE.json, COMPLETION_RECORD.md |
 | V2-M2-MOTION-001 | CLOSED (owner, 2026-11-06; outcome narrowed by D-105; interim review, not independent) | COMPLETION_RECORD.md, tasks/KOS-MOTION-002/REVIEW.md, EVIDENCE.json |
 | V2-M2-MOTION-002 | CLOSED (owner, 2026-11-09; D-122; interim review, not independent) | COMPLETION_RECORD.md, tasks/KOS-MOTION-003/REVIEW.md, EVIDENCE.json |
 | V2-M2-MOTION-003 | CLOSED (owner, 2026-11-15; D-133; KOS-MOTION-005 credited by D-132; interim review, not independent) | COMPLETION_RECORD.md, tasks/KOS-MOTION-005/REVIEW.md, EVIDENCE.json |
