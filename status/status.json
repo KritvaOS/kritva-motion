@@ -4,14 +4,14 @@
   "repo": "KritvaOS/kritva-motion",
   "source": {
     "branch": "main",
-    "commit": "c68d6bb7b18c41e3b6895f47af794bb16ab913b9",
+    "commit": "f48cce9117fd8913b2f5d3b269ec03dc6cd3d5ce",
     "tag": null
   },
   "tasks": [
     {
       "task_id": "KOS-MOTION-001",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -46,7 +46,7 @@
     {
       "task_id": "KOS-MOTION-002",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -81,7 +81,7 @@
     {
       "task_id": "KOS-MOTION-M0-001",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -116,7 +116,7 @@
     {
       "task_id": "KOS-MOTION-003",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -160,7 +160,7 @@
     {
       "task_id": "KOS-MOTION-005",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -204,7 +204,7 @@
     {
       "task_id": "KOS-MOTION-004",
       "execution": "COMPLETE",
-      "git_sync": "NOT_COMMITTED",
+      "git_sync": "SYNCED",
       "readiness": "IMPLEMENTABLE",
       "evidence": [
         {
@@ -264,5 +264,5 @@
       ]
     }
   ],
-  "updated_at": "2026-11-28T13:19:19+05:30"
+  "updated_at": "2026-12-02T13:02:21Z"
 }
