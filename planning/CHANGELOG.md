@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- PR gate `scripts/pipeline/pr_gate.py` updated to a byte-identical copy of the kritva-program template (Tasks: None; tool copy, no task change): static mode reports R06 required workflows and R07 required approvals as NOT_EVALUATED, so its verdict is at most NEEDS_HUMAN and never APPROVE (exit code unchanged: 1 only on REJECT); R03 also covers `ACCEPTANCE_CRITERIA*.md` under any `tasks/` directory and R05 every `COMPLETION_RECORD.md`, each reported by path.
+
 - Post-merge facts for the V2-M1-MOTION-001 record (Tasks: None; docs only, D-190): `COMPLETION_RECORD.md`, `planning/MILESTONE_STATUS.md` and the README state the merge commit 4e072fd of pull request 72, the annotated v0.1.0 preview tag on it and the passing check runs. No code, schema, baseline, weight or credit changes.
 
 - Contract revision 6 and a completion record for V2-M1-MOTION-001 (Tasks: None; docs only, kritva-program decision D-190): `contract/MOTION_CONTRACT.md` revises the status line and adds one sentence to the PROVISIONAL rule saying that a v0.1.0 preview tag identifies a revision and does not freeze a PROVISIONAL section (section 16 and open item 1 are unchanged); `COMPLETION_RECORD.md` gains the record of V2-M1-MOTION-001 (KOS-MOTION-001, evidence commit 3b9e12b, runs 41876610087, 41876610409 and 41876610404, deferred work, approvals); `planning/MILESTONE_STATUS.md` and the README state that an annotated v0.1.0 preview tag is created only after this change merges and its checks pass. No code, schema, baseline, weight or credit changes.
