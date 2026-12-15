@@ -3,6 +3,7 @@
 ## Unreleased
 
 - PR gate `scripts/pipeline/pr_gate.py` updated to a byte-identical copy of the kritva-program template (Tasks: None; tool copy, no task change): static mode reports R06 required workflows and R07 required approvals as NOT_EVALUATED, so its verdict is at most NEEDS_HUMAN and never APPROVE (exit code unchanged: 1 only on REJECT); R03 also covers `ACCEPTANCE_CRITERIA*.md` under any `tasks/` directory and R05 every `COMPLETION_RECORD.md`, each reported by path.
+- Removed the `Claude outputs/` folder (three operator scratch scripts, `PASTE.txt`, `PASTE_MOTION.txt` and `PASTE_PROGRAM.txt`, added by pull request 27) from the tree, and `.gitignore` now ignores `Claude outputs/` and `PASTE*.txt` (Tasks: None; audit finding KCI-MOTION-03, issue 79). Nothing in the repository referred to the folder; git history keeps the files. No code, test, contract, schema, baseline, weight or credit change.
 
 - Post-merge facts for the V2-M1-MOTION-001 record (Tasks: None; docs only, D-190): `COMPLETION_RECORD.md`, `planning/MILESTONE_STATUS.md` and the README state the merge commit 4e072fd of pull request 72, the annotated v0.1.0 preview tag on it and the passing check runs. No code, schema, baseline, weight or credit changes.
 
