@@ -7,7 +7,8 @@ The gate never approves, merges or edits anything; it reports.
 
   pr_gate.py static --gate gate.json --base origin/main --head HEAD [--json OUT] [--markdown OUT]
       Inside a PR checkout (the GitHub Action). Checks that need only the PR's commits and files.
-      Exit 1 only on REJECT; NEEDS_HUMAN and APPROVE-able both exit 0 (the check is "no mechanical violation").
+      Exit 1 only on REJECT, 0 otherwise (the check is "no mechanical violation"). R06 and R07 are reported NOT_EVALUATED,
+      so the static verdict is never APPROVE.
   pr_gate.py remote --manifest repo-pipeline.json --repo REPO --pr N [--json OUT] [--markdown OUT]
       Any repo's PR through `gh`: static rules plus required workflows green on the head SHA and approvals on the head.
       Exit 1 on REJECT, 0 otherwise; the verdict is in the output.
@@ -15,6 +16,7 @@ The gate never approves, merges or edits anything; it reports.
 
 Rules (ids are stable): R01 commit format, R02 task exists and is open for work, R03 acceptance criteria changed,
 R04 protected paths, R05 completion record, R06 required workflows, R07 required approvals, R08 dependencies (info).
+R03 covers the root ACCEPTANCE_CRITERIA.md and ACCEPTANCE_CRITERIA*.md under any tasks/ directory; R05 covers every COMPLETION_RECORD.md.
 Stdlib only. Imports check_commit_format from ../security.
 """
 import argparse
@@ -32,6 +34,8 @@ PASS, FAIL, HUMAN, INFO, NOTEVAL = "PASS", "FAIL", "NEEDS_HUMAN", "INFO", "NOT_E
 OPEN_STATES = ("READY", "IN_PROGRESS", "IN_REVIEW", "CHANGES_REQUESTED")
 CLOSED_STATES = ("ACCEPTED", "CANCELLED", "DEFERRED")
 SHA = re.compile(r"\b[0-9a-f]{40}\b")
+CRITERIA = re.compile(r"^(?:ACCEPTANCE_CRITERIA\.md|(?:.*/)?tasks/(?:.*/)?ACCEPTANCE_CRITERIA[^/]*\.md)$")
+RECORD = re.compile(r"^(?:.*/)?COMPLETION_RECORD\.md$")
 
 
 def R(rule, level, msg):
@@ -127,22 +131,23 @@ def static_rules(gate, commits, files, read, registry_note=None):
                 else:
                     res.append(R("R02", HUMAN, f"{t} is {st or 'UNKNOWN'} ({base_tasks[t][:60]}): the owner must approve or start the task"))
     paths = {f["path"]: f["status"] for f in files}
-    # R03 acceptance criteria
-    ac = paths.get("ACCEPTANCE_CRITERIA.md")
-    if ac is None:
-        res.append(R("R03", PASS, "ACCEPTANCE_CRITERIA.md not changed"))
-    elif ac == "added":
-        res.append(R("R03", HUMAN, "ACCEPTANCE_CRITERIA.md is new: criteria need review before they bind"))
-    else:
-        res.append(R("R03", HUMAN, f"ACCEPTANCE_CRITERIA.md {ac}: accepted criteria change only through a new version under change control"))
+    # R03 acceptance criteria (root file and task criteria files)
+    acs = sorted(p for p in paths if CRITERIA.match(p))
+    if not acs:
+        res.append(R("R03", PASS, "no acceptance criteria file changed (root ACCEPTANCE_CRITERIA.md, or ACCEPTANCE_CRITERIA*.md under a tasks/ directory)"))
+    for p in acs:
+        if paths[p] == "added":
+            res.append(R("R03", HUMAN, f"{p} is new: criteria need review before they bind"))
+        else:
+            res.append(R("R03", HUMAN, f"{p} {paths[p]}: accepted criteria change only through a new version under change control"))
     # R04 protected paths
     hit = sorted(p for p in paths if p != "ACCEPTANCE_CRITERIA.md" and any(p == q or (q.endswith("/") and p.startswith(q)) for q in gate.get("protected_paths", [])))
     res.append(R("R04", HUMAN, "protected paths changed: " + ", ".join(hit)) if hit else R("R04", PASS, "no protected path changed"))
-    # R05 completion record
-    cr = "COMPLETION_RECORD.md"
-    if cr not in paths:
+    # R05 completion record (any COMPLETION_RECORD.md in the PR)
+    crs = sorted(p for p in paths if RECORD.match(p))
+    if not crs:
         res.append(R("R05", PASS, "no completion record in this PR"))
-    else:
+    for cr in crs:
         text = read("head", cr) or ""
         ms = re.findall(r"^\s*Milestone(?: ID)?\s*:\s*(\S+)\s*$", text, re.M | re.I)
         probs = []
@@ -153,8 +158,8 @@ def static_rules(gate, commits, files, read, registry_note=None):
                 probs.append(f"milestone {m} is not a V2-Mn-{code}-NNN id")
         if not SHA.search(text):
             probs.append("no 40-hex commit SHA as evidence")
-        res.append(R("R05", FAIL, "completion record invalid: " + "; ".join(probs)) if probs else
-                   R("R05", HUMAN, f"completion record for {', '.join(ms)} needs the owner's approval; a merge does not close a milestone"))
+        res.append(R("R05", FAIL, f"completion record {cr} invalid: " + "; ".join(probs)) if probs else
+                   R("R05", HUMAN, f"completion record {cr} for {', '.join(ms)} needs the owner's approval; a merge does not close a milestone"))
     return res
 
 
@@ -194,6 +199,13 @@ def remote_rules(gate, manifest, pr):
     return res
 
 
+def static_mode_results(results):
+    """Static mode sees neither required workflows nor approvals: add R06 and R07 as NOT_EVALUATED so it never reports APPROVE."""
+    have = {r["rule"] for r in results}
+    return results + [R(rule, NOTEVAL, f"{what} not evaluated inside the PR run; use `pr_gate.py remote` or `ship-prs.sh`")
+                      for rule, what in (("R06", "required workflows are"), ("R07", "required approvals are")) if rule not in have]
+
+
 def verdict(results):
     lv = {r["level"] for r in results}
     if FAIL in lv:
@@ -204,6 +216,8 @@ def verdict(results):
 
 
 def markdown(repo, head, results, mode):
+    if mode == "static":
+        results = static_mode_results(results)
     v = verdict(results)
     L = [f"<!-- pr-acceptance-gate -->", f"## PR acceptance gate: {v} ({mode})", "",
          f"Repository {repo}, head {head[:10] if head else 'unknown'}. Report only: this gate approves, merges and changes nothing. "
@@ -274,6 +288,8 @@ def gate_for(manifest, repo):
 
 
 def emit(a, repo, head, results, mode):
+    if mode == "static":
+        results = static_mode_results(results)
     out = {"repo": repo, "head": head, "mode": mode, "verdict": verdict(results), "results": results}
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=2, sort_keys=True) + "\n", encoding="utf-8")
