@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Proposed task KOS-MOTION-008 (maintenance fixes: bug, test and CI corrections after acceptance, one pull request each) in `planning/TASKS.md`, status NOT_STARTED until the owner registers and starts it (Tasks: None; task record proposal, no code). Fix pull requests that belong to no other open task cite it in their `Task:` footer, since every commit other than docs or chore needs a task.
+
 - Post-merge facts for the V2-M1-MOTION-001 record (Tasks: None; docs only, D-190): `COMPLETION_RECORD.md`, `planning/MILESTONE_STATUS.md` and the README state the merge commit 4e072fd of pull request 72, the annotated v0.1.0 preview tag on it and the passing check runs. No code, schema, baseline, weight or credit changes.
 
 - Contract revision 6 and a completion record for V2-M1-MOTION-001 (Tasks: None; docs only, kritva-program decision D-190): `contract/MOTION_CONTRACT.md` revises the status line and adds one sentence to the PROVISIONAL rule saying that a v0.1.0 preview tag identifies a revision and does not freeze a PROVISIONAL section (section 16 and open item 1 are unchanged); `COMPLETION_RECORD.md` gains the record of V2-M1-MOTION-001 (KOS-MOTION-001, evidence commit 3b9e12b, runs 41876610087, 41876610409 and 41876610404, deferred work, approvals); `planning/MILESTONE_STATUS.md` and the README state that an annotated v0.1.0 preview tag is created only after this change merges and its checks pass. No code, schema, baseline, weight or credit changes.
