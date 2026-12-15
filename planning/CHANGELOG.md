@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Proposed task KOS-MOTION-008 (maintenance fixes: bug, test and CI corrections after acceptance, one pull request each) in `planning/TASKS.md`, status NOT_STARTED until the owner registers and starts it (Tasks: None; task record proposal, no code). Fix pull requests that belong to no other open task cite it in their `Task:` footer, since every commit other than docs or chore needs a task.
+
 - PR gate `scripts/pipeline/pr_gate.py` updated to a byte-identical copy of the kritva-program template (Tasks: None; tool copy, no task change): static mode reports R06 required workflows and R07 required approvals as NOT_EVALUATED, so its verdict is at most NEEDS_HUMAN and never APPROVE (exit code unchanged: 1 only on REJECT); R03 also covers `ACCEPTANCE_CRITERIA*.md` under any `tasks/` directory and R05 every `COMPLETION_RECORD.md`, each reported by path.
 - README, `SECURITY.md` and `contract/ERROR_CODES.md` brought in line with the repository (Tasks: None; docs only; audit finding KCI-MOTION-06, issue 82): the README implementation-state paragraph no longer lists the integration and regression gates under NOT YET IMPLEMENTED, section 11 and the layout table count eight workflows (rows added for `integration-tests` and `regression-tests`) and the gate-file sentence names its eight required checks; `SECURITY.md` section 1 describes the software-only reference implementation instead of "no implementation" (a protected file: owner review); the `ERROR_CODES.md` status line names contract revision 6 instead of revision 5 (no code is added, removed or changed). No code, schema, baseline, weight or credit change.
 
