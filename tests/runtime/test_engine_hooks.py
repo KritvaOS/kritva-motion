@@ -17,7 +17,7 @@ def eng():
 
 def dispatched(e, t=1):
     S.ready(e, t=t)
-    r = e.submit(S.vel_cmd(0.1), t)
+    r = e.submit(S.vel_cmd(0.1), t, **S.AUTH)
     return r.command_id, e.command(r.command_id)["backend_reference"]
 
 
@@ -55,7 +55,7 @@ class TestExecutionRejected(unittest.TestCase):
         e.termination_confirmed(cid, ref, 4)
         self.assertEqual([x["reason"] for x in e.execution_rejected(cid, ref, "x", 5).ignored], ["terminal"])
         S.ready(e, t=6)
-        r = e.submit(S.vel_cmd(0.1, client_request_id="req-2"), 6, defer_dispatch=True)
+        r = e.submit(S.vel_cmd(0.1, client_request_id="req-2"), 6, defer_dispatch=True, **S.AUTH)
         ref2 = e.command(r.command_id)["backend_reference"]
         self.assertEqual([x["reason"] for x in e.execution_rejected(r.command_id, ref2, "x", 7).ignored], ["not_dispatched"])
 
@@ -99,13 +99,13 @@ class TestBackendDescription(unittest.TestCase):
     def test_a_changed_description_affects_later_admissions_only(self):
         e = eng()
         S.ready(e, t=1)
-        first = e.submit(S.vel_cmd(0.1), 1)
+        first = e.submit(S.vel_cmd(0.1), 1, **S.AUTH)
         self.assertTrue(first.admission.accepted)
         new = copy.deepcopy(S.base.BACKEND)
         new["capabilities"]["supported_modes"] = ["position"]
         e.update_backend_description(new)
         self.assertEqual(e.command(first.command_id)["state"], "ACCEPTED")        # already admitted: unchanged
-        later = e.submit(S.vel_cmd(0.1, client_request_id="req-2"), 2)
+        later = e.submit(S.vel_cmd(0.1, client_request_id="req-2"), 2, **S.AUTH)
         self.assertEqual((later.admission.accepted, later.admission.code), (False, "BACKEND_CAPABILITY_UNSUPPORTED"))
 
     def test_health_is_not_taken_from_the_description(self):

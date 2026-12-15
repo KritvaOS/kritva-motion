@@ -29,11 +29,11 @@ def running(e, t=1, jid="joint-1", unit="rad/s"):
 
 def clear(e, fault_id, t, jid="joint-1", **kw):
     kw.setdefault("human_operator_attested", True)
-    return e.submit(S.env("CLEAR_FAULT", jid, parameters={"fault_id": fault_id}), t, **kw)
+    return e.submit(S.env("CLEAR_FAULT", jid, parameters={"fault_id": fault_id}), t, **{**S.AUTH, **kw})
 
 
 def stopped(e, t, jid="joint-1"):
-    sid = e.submit(S.stop_cmd(jid), t).command_id
+    sid = e.submit(S.stop_cmd(jid), t, **S.AUTH).command_id
     confirm(e, sid, t)
     return sid
 
@@ -171,16 +171,16 @@ class TestWhenACauseIsResolved(unittest.TestCase):
         stopped(e, 4)
         e.feedback("joint-1", S.sample(0.0), 5)
         env = lambda fid: S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": fid})
-        self.assertEqual(e.submit(env(b), 5).admission.code, "HUMAN_CONFIRMATION_REQUIRED")
-        self.assertEqual(e.submit(env(b), 5, human_operator_attested=True).admission.code, None)
-        self.assertTrue(e.submit(env(a), 5).admission.accepted)
+        self.assertEqual(e.submit(env(b), 5, **S.AUTH).admission.code, "HUMAN_CONFIRMATION_REQUIRED")
+        self.assertEqual(e.submit(env(b), 5, human_operator_attested=True, **S.AUTH).admission.code, None)
+        self.assertTrue(e.submit(env(a), 5, **S.AUTH).admission.accepted)
 
 
 class TestFaultPropagation(unittest.TestCase):
     def test_a_fault_on_a_held_joint_is_an_advisory_stop_and_the_hold_is_not_assumed_released(self):
         e = S.engine()
         S.ready(e, t=1)
-        h = e.submit(S.hold_cmd(), 1).command_id
+        h = e.submit(S.hold_cmd(), 1, **S.AUTH).command_id
         e.execution_started(h, "ref-" + h, 1)
         e.hold_confirmed(h, "ref-" + h, 1)
         r = e.joint_fault("joint-1", "TRACKING_ERROR", 2)
@@ -188,7 +188,7 @@ class TestFaultPropagation(unittest.TestCase):
                          [("request_termination", None, None, "FAULT")])
         snap = e.joint_state("joint-1", 2)
         self.assertEqual((snap["control_state"], snap["health_state"]), ("HOLDING", "FAULTED"))   # follows confirmation
-        sid = e.submit(S.stop_cmd(), 3).command_id
+        sid = e.submit(S.stop_cmd(), 3, **S.AUTH).command_id
         confirm(e, sid, 4)
         self.assertEqual(e.joint_state("joint-1", 4)["control_state"], "IDLE")
 
@@ -215,7 +215,7 @@ class TestFaultPropagation(unittest.TestCase):
         stopped(e, 3)
         e.feedback("joint-1", S.sample(0.0), 4)
         c = clear(e, fa, 4, defer_dispatch=True).command_id
-        s = e.submit(S.stop_cmd(), 5)
+        s = e.submit(S.stop_cmd(), 5, **S.AUTH)
         self.assertTrue(s.admission.accepted, s.admission)
         self.assertEqual(e.command(c)["state"], "ACCEPTED")
         self.assertEqual(e.command(s.command_id)["references"], s.command_id)   # the STOP did not join the CLEAR_FAULT
@@ -274,12 +274,12 @@ class TestFeedbackLoss(unittest.TestCase):
         self.assertEqual(e.faults("joint-1"), [])                            # no loss on top of it
         e2 = S.engine()
         S.ready(e2, t=1)
-        e2.submit(S.vel_cmd(0.1), 1)                                         # accepted, never started
+        e2.submit(S.vel_cmd(0.1), 1, **S.AUTH)                                         # accepted, never started
         e2.tick(900)
         self.assertEqual(e2.faults("joint-1"), [])
         e3 = S.engine()
         S.ready(e3, t=1)
-        e3.submit(S.vel_cmd(0.1), 1, defer_dispatch=True)
+        e3.submit(S.vel_cmd(0.1), 1, defer_dispatch=True, **S.AUTH)
         e3.tick(900)
         self.assertEqual(e3.faults("joint-1"), [])
 
@@ -382,22 +382,22 @@ class TestInvariantsAndDeterminism(unittest.TestCase):
         out = []
         S.ready(e, t=1)
         S.ready(e, "joint-p", 1)
-        a = e.submit(S.vel_cmd(0.1), 1, "u1")
+        a = e.submit(S.vel_cmd(0.1), 1, "u1", **S.AUTH)
         out.append(a)
         out.append(e.execution_started(a.command_id, "ref-" + a.command_id, 2, "u2"))
-        b = e.submit(S.vel_cmd(0.1, jid="joint-p", unit="m/s"), 2, "u2")
+        b = e.submit(S.vel_cmd(0.1, jid="joint-p", unit="m/s"), 2, "u2", **S.AUTH)
         out.append(b)
         out.append(e.execution_started(b.command_id, "ref-" + b.command_id, 3, "u3"))
-        out.append(e.submit(S.cancel_cmd(a.command_id), 5, "u5"))
+        out.append(e.submit(S.cancel_cmd(a.command_id), 5, "u5", **S.AUTH))
         out.append(e.joint_fault("joint-1", "TRACKING_ERROR", 6, "u6"))
         out.append(e.backend_fault("BACKEND_COMMUNICATION_LOSS", 7, "u7", joints=["joint-p"]))
         out.append(confirm(e, a.command_id, 8))
         out.append(e.tick(1007, "u1007"))
         out.append(e.backend_fault_cleared(1008, "u1008"))
-        out.append(e.submit(S.stop_cmd(), 1009, "u1009"))
+        out.append(e.submit(S.stop_cmd(), 1009, "u1009", **S.AUTH))
         out.append(e.termination_confirmed("cmd-4", "ref-cmd-4", 1010, "u1010"))
         out.append(e.feedback("joint-1", S.sample(0.0), 1011, "u1011"))
-        out.append(e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": "fault-1"}), 1012, "u1012"))
+        out.append(e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": "fault-1"}), 1012, "u1012", **S.AUTH))
         return e, [(x.admission, x.command_id, x.requests, x.events, x.ignored) for x in out]
 
     def test_invariants_hold_at_every_step_and_at_the_end(self):

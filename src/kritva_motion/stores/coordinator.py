@@ -83,8 +83,8 @@ class Coordinator:
                "operation": env.get("command_type"), "target": copy.deepcopy(env.get("target")),
                "submitted_at": utc, "validation_result": {"accepted": adm.accepted, "code": adm.code,
                                                           "step": adm.step, "field": adm.field},
-               "authorization_outcome": {"identity": kwargs.get("identity", "VALID"),
-                                         "permission_granted": kwargs.get("permission_granted", True)},
+               "authorization_outcome": {"identity": kwargs.get("identity", "MISSING"),
+                                         "permission_granted": kwargs.get("permission_granted", False)},
                "submission_result": "ACCEPTED" if adm.accepted else "REJECTED", "command_id": None}
         if adm.accepted:
             c = self._engine.command(res.command_id)

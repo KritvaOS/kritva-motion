@@ -90,7 +90,7 @@ class Consumer:
 def build(sinks=()):
     e = LifecycleEngine(None, copy.deepcopy(S.base.BACKEND), None)
     store, pub = IdempotencyStore(20000), EventPublisher(sinks)
-    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(S.base.CONFIG), 0)["outcome"] == "ACTIVATED"
+    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(S.base.CONFIG), 0, permission_granted=True)["outcome"] == "ACTIVATED"
     S.ready(e, "joint-1", t=0)
     S.ready(e, "joint-p", t=0)
     return e, Coordinator(e, store, CommandHistory(100000), pub), pub
@@ -98,7 +98,7 @@ def build(sinks=()):
 
 def drive(e, co):
     """A fixed input sequence touching the command, joint and backend streams. Returns the command id."""
-    cid = co.submit(A, S.pos_cmd(0.5), 10, "2026-11-15T00:00:10Z").command_id
+    cid = co.submit(A, S.pos_cmd(0.5), 10, "2026-11-15T00:00:10Z", **S.AUTH).command_id
     co.observe(e.execution_started(cid, e.command(cid)["backend_reference"], 20, "2026-11-15T00:00:20Z"))
     co.observe(e.feedback("joint-1", S.sample(0.5), 30, "2026-11-15T00:00:30Z"))
     co.observe(e.feedback("joint-1", S.sample(0.5), 130, "2026-11-15T00:00:40Z"))

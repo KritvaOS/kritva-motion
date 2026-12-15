@@ -67,7 +67,7 @@ def apply(e, step):
     if op == "submit":
         opts = dict(a[2]) if len(a) > 2 else {}
         opts.setdefault("human_operator_attested", True)
-        return e.submit(build_command(a[0]), a[1], **opts)
+        return e.submit(build_command(a[0]), a[1], **{**S.AUTH, **opts})
     if op == "dispatch":
         return e.dispatch(a[0], a[1])
     if op == "started":

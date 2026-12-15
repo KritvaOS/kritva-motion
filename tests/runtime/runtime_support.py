@@ -54,7 +54,7 @@ def build(script=None, decl=None, backend=None):
     e = LifecycleEngine(None, sim.describe_capabilities(), None)
     store, sink = IdempotencyStore(20000), ListSink()
     pub = EventPublisher([sink])
-    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(config()), 0)["outcome"] == "ACTIVATED"
+    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(config()), 0, permission_granted=True)["outcome"] == "ACTIVATED"
     S.ready(e, J1, t=0)
     S.ready(e, JP, t=0)
     co = Coordinator(e, store, CommandHistory(100000), pub)

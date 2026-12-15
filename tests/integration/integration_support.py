@@ -91,7 +91,7 @@ def assemble(backend):
     e = LifecycleEngine(None, backend.describe_capabilities(), None)
     store, sink = IdempotencyStore(20000), T.ListSink()
     pub = EventPublisher([sink])
-    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(T.config()), 0)["outcome"] == "ACTIVATED"
+    assert ConfigurationRegistry(e, S.base.CAPS, store).activate(copy.deepcopy(T.config()), 0, permission_granted=True)["outcome"] == "ACTIVATED"
     S.ready(e, J1, t=0)
     S.ready(e, JP, t=0)
     co = Coordinator(e, store, CommandHistory(100000), pub)
@@ -110,7 +110,7 @@ def run_scenario(kind, scenario):
         op = step[0]
         if op == "submit":
             _, key, cmd, t = step
-            r = d.submit(A, cmd, t, utc(t))
+            r = d.submit(A, cmd, t, utc(t), **T.S.AUTH)
             adm = r.admission
             admissions.append({"key": key, "accepted": adm.accepted, "code": adm.code, "step": adm.step,
                                "field": adm.field, "message": adm.message, "replay": adm.replay})

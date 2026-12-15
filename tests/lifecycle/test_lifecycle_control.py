@@ -32,7 +32,7 @@ def running_move(e, t=1):
 def hold_engaged(e, t=1):
     """Make the joint HOLDING through the real path: HOLD accepted, started, confirmed."""
     S.ready(e, t=t)
-    r = e.submit(S.hold_cmd(), t)
+    r = e.submit(S.hold_cmd(), t, **S.AUTH)
     assert r.admission.accepted, r.admission
     hid = r.command_id
     e.execution_started(hid, "ref-" + hid, t)
@@ -55,11 +55,11 @@ class TestControlConformance(unittest.TestCase):
                 if how == "running":
                     xid, _ = S.submit_start(e, S.vel_cmd(0.1), 1, 1)
                 else:
-                    xid = e.submit(S.vel_cmd(0.1), 1, defer_dispatch=(how == "not_dispatched")).command_id
+                    xid = e.submit(S.vel_cmd(0.1), 1, defer_dispatch=(how == "not_dispatched"), **S.AUTH).command_id
                 # an ordinary movement is TARGET_BUSY; the STOP never is
-                busy = e.submit(S.pos_cmd(0.2), 2)
+                busy = e.submit(S.pos_cmd(0.2), 2, **S.AUTH)
                 self.assertEqual((busy.admission.code, busy.admission.conflict["command_id"]), ("TARGET_BUSY", xid))
-                r = e.submit(S.stop_cmd(), 3)
+                r = e.submit(S.stop_cmd(), 3, **S.AUTH)
                 self.assertTrue(r.admission.accepted, r.admission)
                 sid = r.command_id
                 self.assertEqual(e.command(sid)["operation"], "STOP")
@@ -89,7 +89,7 @@ class TestControlConformance(unittest.TestCase):
         """STOP is not reported COMPLETED on receipt, only on backend confirmation."""
         e = S.engine()
         S.ready(e, t=1)
-        r = e.submit(S.stop_cmd(), 2)
+        r = e.submit(S.stop_cmd(), 2, **S.AUTH)
         sid = r.command_id
         self.assertEqual((e.command(sid)["state"], e.command(sid)["phase"]), ("ACCEPTED", "TERMINATING"))
         # an idle joint with no active command is not evidence of a stop: nothing completes it but the confirmation
@@ -107,7 +107,7 @@ class TestControlConformance(unittest.TestCase):
         # a confirmation for another reference is ignored and the STOP is not completed by it
         e2 = S.engine()
         S.ready(e2, t=1)
-        s2 = e2.submit(S.stop_cmd(), 2).command_id
+        s2 = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         self.assertEqual([x["reason"] for x in e2.termination_confirmed(s2, "wrong", 3).ignored], ["reference_mismatch"])
         self.assertEqual(e2.command(s2)["state"], "ACCEPTED")
 
@@ -115,11 +115,11 @@ class TestControlConformance(unittest.TestCase):
         """HOLD completes on engagement, the joint enters HOLDING; a later movement ends the hold; STOP ends it."""
         e = S.engine()
         S.ready(e, t=1)
-        r = e.submit(S.hold_cmd(), 1)
+        r = e.submit(S.hold_cmd(), 1, **S.AUTH)
         hid = r.command_id
         self.assertEqual([q["op"] for q in r.requests], ["request_hold"])
         self.assertEqual((e.command(hid)["state"], e.command(hid)["phase"]), ("ACCEPTED", "DISPATCH_PENDING"))
-        self.assertEqual(e.submit(S.pos_cmd(0.2), 2).admission.code, "TARGET_BUSY")   # a pending HOLD holds the slot
+        self.assertEqual(e.submit(S.pos_cmd(0.2), 2, **S.AUTH).admission.code, "TARGET_BUSY")   # a pending HOLD holds the slot
         self.assertEqual([x["reason"] for x in e.hold_confirmed(hid, "ref-" + hid, 3).ignored], ["not_started"])
         e.execution_started(hid, "ref-" + hid, 4)
         self.assertEqual(e.command(hid)["state"], "RUNNING")
@@ -132,7 +132,7 @@ class TestControlConformance(unittest.TestCase):
         self.assertNotIn("active_command_id", snap)
         # a later movement ends the hold: it is accepted, and its start releases the hold
         e.feedback("joint-1", S.sample(0.0), 6)
-        m = e.submit(S.pos_cmd(0.2), 6)
+        m = e.submit(S.pos_cmd(0.2), 6, **S.AUTH)
         self.assertTrue(m.admission.accepted, m.admission)
         started = e.execution_started(m.command_id, "ref-" + m.command_id, 7)
         self.assertEqual([q["op"] for q in started.requests], ["release_hold"])
@@ -140,7 +140,7 @@ class TestControlConformance(unittest.TestCase):
         # and a STOP ends it
         e2 = S.engine()
         hold_engaged(e2, t=1)
-        sid = e2.submit(S.stop_cmd(), 2).command_id
+        sid = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         e2.termination_confirmed(sid, "ref-" + sid, 3)
         self.assertEqual(e2.joint_state("joint-1", 3)["control_state"], "IDLE")
 
@@ -154,10 +154,10 @@ class TestControlConformance(unittest.TestCase):
         self.assertEqual((before["health_state"], before["control_state"]), ("FAULTED", "UNKNOWN"))
         fault = e.faults("joint-1")
         t0 = 2 + BOUND + 10
-        r = e.submit(S.stop_cmd(), t0)
+        r = e.submit(S.stop_cmd(), t0, **S.AUTH)
         self.assertTrue(r.admission.accepted, r.admission)    # best effort: accepted on a FAULTED joint
         sid = r.command_id
-        self.assertEqual(e.submit(S.pos_cmd(0.2), t0 + 1).admission.accepted, False)   # ordinary motion still refused
+        self.assertEqual(e.submit(S.pos_cmd(0.2), t0 + 1, **S.AUTH).admission.accepted, False)   # ordinary motion still refused
         e.termination_request_accepted(sid, "ref-" + sid, t0 + 2)
         e.termination_confirmed(sid, "ref-" + sid, t0 + 3)
         self.assertEqual(states(e, sid), [("COMPLETED", "STOP_CONFIRMED")])
@@ -173,7 +173,7 @@ class TestControlConformance(unittest.TestCase):
         """STOP on an idle joint completes only on backend confirmation; no confirmation within the bound gives FAILED(TERMINATION_UNCONFIRMED) and UNKNOWN."""
         e = S.engine()
         S.ready(e, t=1)
-        r = e.submit(S.stop_cmd(), 2)
+        r = e.submit(S.stop_cmd(), 2, **S.AUTH)
         sid = r.command_id
         self.assertEqual([(q["op"], q["cause"]) for q in r.requests], [("request_termination", "STOP_REQUESTED")])
         self.assertEqual(e.command(sid)["termination"]["bound_ms"], BOUND)
@@ -192,7 +192,7 @@ class TestControlConformance(unittest.TestCase):
         # on a joint whose state was never established, a confirmed STOP establishes IDLE and no fault is involved
         e2 = S.engine()
         self.assertEqual(e2.joint_state("joint-1", 1)["control_state"], "UNKNOWN")
-        s2 = e2.submit(S.stop_cmd(), 2).command_id
+        s2 = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         self.assertTrue(e2.command(s2))
         e2.termination_confirmed(s2, "ref-" + s2, 3)
         snap = e2.joint_state("joint-1", 3)
@@ -203,7 +203,7 @@ class TestControlConformance(unittest.TestCase):
         """STOP on a HOLDING joint releases the hold and completes on confirmation."""
         e = S.engine()
         hold_engaged(e, t=1)
-        r = e.submit(S.stop_cmd(), 2)
+        r = e.submit(S.stop_cmd(), 2, **S.AUTH)
         sid = r.command_id
         self.assertEqual([q["op"] for q in r.requests], ["release_hold", "request_termination"])
         self.assertEqual(e.joint_state("joint-1", 2)["control_state"], "HOLDING")     # until the backend confirms
@@ -216,7 +216,7 @@ class TestControlConformance(unittest.TestCase):
         # without confirmation the hold is not reported released
         e2 = S.engine()
         hold_engaged(e2, t=1)
-        s2 = e2.submit(S.stop_cmd(), 2).command_id
+        s2 = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         e2.tick(2 + BOUND)
         self.assertEqual(states(e2, s2), [("FAILED", "TERMINATION_UNCONFIRMED")])
         self.assertEqual(e2.joint_state("joint-1", 2 + BOUND)["control_state"], "UNKNOWN")
@@ -226,13 +226,13 @@ class TestControlConformance(unittest.TestCase):
         e = S.engine()
         first = hold_engaged(e, t=1)
         e.feedback("joint-1", S.sample(0.0), 2)
-        r = e.submit(S.hold_cmd(), 2)
+        r = e.submit(S.hold_cmd(), 2, **S.AUTH)
         self.assertTrue(r.admission.accepted, r.admission)
         again = r.command_id
         self.assertNotEqual(again, first)                                 # a new, traceable operation
         self.assertEqual([q["op"] for q in r.requests], ["request_hold"])
         self.assertEqual(e.joint_state("joint-1", 2)["control_state"], "HOLDING")
-        busy = e.submit(S.hold_cmd(), 3)                                  # a second HOLD while engagement is pending
+        busy = e.submit(S.hold_cmd(), 3, **S.AUTH)                                  # a second HOLD while engagement is pending
         self.assertEqual((busy.admission.code, busy.admission.conflict["command_id"]), ("TARGET_BUSY", again))
         self.assertEqual(len(e.commands()), 2)
         e.execution_started(again, "ref-" + again, 4)
@@ -242,7 +242,7 @@ class TestControlConformance(unittest.TestCase):
         self.assertEqual(e.joint_state("joint-1", 5)["control_state"], "HOLDING")
         # a cancelled pending HOLD is not completed by a late engagement report
         e.feedback("joint-1", S.sample(0.0), 6)
-        c = e.submit(S.hold_cmd(), 6).command_id
+        c = e.submit(S.hold_cmd(), 6, **S.AUTH).command_id
         e.execution_started(c, "ref-" + c, 7)
         e.terminate(c, "CANCEL_REQUESTED", 8)
         self.assertEqual([x["reason"] for x in e.hold_confirmed(c, "ref-" + c, 9).ignored], ["terminating"])
@@ -254,7 +254,7 @@ class TestControlConformance(unittest.TestCase):
         e = S.engine()
         hold_engaged(e, t=1)
         e.feedback("joint-1", S.sample(0.0), 2)
-        m = e.submit(S.vel_cmd(0.1), 2)
+        m = e.submit(S.vel_cmd(0.1), 2, **S.AUTH)
         mid = m.command_id
         self.assertTrue(m.admission.accepted, m.admission)
         self.assertNotIn("release_hold", [q["op"] for q in m.requests])   # the release happens at the start
@@ -269,7 +269,7 @@ class TestControlConformance(unittest.TestCase):
         e2 = S.engine()
         hold_engaged(e2, t=1)
         e2.feedback("joint-1", S.sample(0.0), 2)
-        mid = e2.submit(S.vel_cmd(0.1), 2).command_id
+        mid = e2.submit(S.vel_cmd(0.1), 2, **S.AUTH).command_id
         e2.execution_started(mid, "ref-" + mid, 3)
         e2.hold_release_failed(mid, "ref-" + mid, 4)
         c = e2.command(mid)
@@ -278,7 +278,7 @@ class TestControlConformance(unittest.TestCase):
         self.assertEqual(snap["control_state"], "UNKNOWN")              # neither HOLDING nor IDLE is assumed
         self.assertNotIn("active_command_id", snap)
         self.assertEqual((snap["health_state"], e2.faults("joint-1")), ("READY", []))   # FAILED is not FAULTED
-        self.assertEqual(e2.submit(S.pos_cmd(0.2), 5).admission.code, "TARGET_STATE_UNKNOWN")
+        self.assertEqual(e2.submit(S.pos_cmd(0.2), 5, **S.AUTH).admission.code, "TARGET_STATE_UNKNOWN")
         # the state is re-established only from a fresh authoritative report
         e2.status_report("joint-1", "HOLDING", 0, 6)
         self.assertEqual(e2.joint_state("joint-1", 6)["control_state"], "HOLDING")
@@ -289,7 +289,7 @@ class TestControlConformance(unittest.TestCase):
         xid = running_move(e, 1)
         e.terminate(xid, "CANCEL_REQUESTED", 100)
         e.termination_request_accepted(xid, "ref-" + xid, 120)
-        r = e.submit(S.stop_cmd(), 600)
+        r = e.submit(S.stop_cmd(), 600, **S.AUTH)
         sid = r.command_id
         self.assertNotEqual(sid, xid)                                       # its own command id
         self.assertEqual(requests(r, "request_termination"), [])            # no second backend request
@@ -305,7 +305,7 @@ class TestControlConformance(unittest.TestCase):
         e2 = S.engine()
         x2 = running_move(e2, 1)
         e2.terminate(x2, "CANCEL_REQUESTED", 100)
-        s2 = e2.submit(S.stop_cmd(), 200).command_id
+        s2 = e2.submit(S.stop_cmd(), 200, **S.AUTH).command_id
         e2.termination_confirmed(x2, "ref-" + x2, 300)
         self.assertEqual(states(e2, x2, s2), [("CANCELLED", "STOPPED"), ("COMPLETED", "STOP_CONFIRMED")])
         # a STOP joined to a timeout attempt is COMPLETED even though its target FAILED
@@ -313,13 +313,13 @@ class TestControlConformance(unittest.TestCase):
         S.ready(e3, t=1)
         x3, _ = S.submit_start(e3, S.vel_cmd(0.1, execution_timeout_ms=400), 1, 1)
         e3.tick(401)
-        s3 = e3.submit(S.stop_cmd(), 402).command_id
+        s3 = e3.submit(S.stop_cmd(), 402, **S.AUTH).command_id
         e3.termination_confirmed(x3, "ref-" + x3, 403)
         self.assertEqual(states(e3, x3, s3), [("FAILED", "EXECUTION_TIMEOUT"), ("COMPLETED", "STOP_CONFIRMED")])
         # after a terminal outcome a new STOP is a new operation with its own attempt; the old record is untouched
         old = e2.command(x2)["termination"]
         e2.feedback("joint-1", S.sample(0.0), 400)
-        n = e2.submit(S.stop_cmd(), 401)
+        n = e2.submit(S.stop_cmd(), 401, **S.AUTH)
         nid = n.command_id
         self.assertEqual([(q["command_id"], q["op"]) for q in n.requests], [(nid, "request_termination")])
         self.assertEqual(e2.command(x2)["termination"], old)
@@ -330,8 +330,8 @@ class TestControlConformance(unittest.TestCase):
         """Backend refusal of STOP before any attempt gives FAILED(BACKEND_REJECTED_DISPATCH) and not TERMINATION_UNCONFIRMED; backend loss on an active joint sets UNKNOWN."""
         e = S.engine()
         S.ready(e, t=1)
-        sid = e.submit(S.stop_cmd(), 2).command_id
-        joined = e.submit(S.stop_cmd(), 3).command_id                      # a second STOP joins the first
+        sid = e.submit(S.stop_cmd(), 2, **S.AUTH).command_id
+        joined = e.submit(S.stop_cmd(), 3, **S.AUTH).command_id                      # a second STOP joins the first
         self.assertEqual(e.command(joined)["references"], sid)
         e.termination_refused(sid, "ref-" + sid, 4)
         self.assertEqual(states(e, sid, joined), [("FAILED", "BACKEND_REJECTED_DISPATCH")] * 2)
@@ -344,7 +344,7 @@ class TestControlConformance(unittest.TestCase):
         # a refusal after the backend accepted the request, or for a movement command, is not a refusal
         e2 = S.engine()
         S.ready(e2, t=1)
-        s2 = e2.submit(S.stop_cmd(), 2).command_id
+        s2 = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         e2.termination_request_accepted(s2, "ref-" + s2, 3)
         self.assertEqual([x["reason"] for x in e2.termination_refused(s2, "ref-" + s2, 4).ignored], ["already_accepted"])
         e3 = S.engine()
@@ -367,7 +367,7 @@ class TestControlConformance(unittest.TestCase):
         e6.backend_health("UNAVAILABLE", 2)
         self.assertEqual(e6.joint_state("joint-1", 2)["control_state"], "IDLE")
         # a STOP is then rejected at admission: a rejection, not an unconfirmed termination
-        rej = e6.submit(S.stop_cmd(), 3)
+        rej = e6.submit(S.stop_cmd(), 3, **S.AUTH)
         self.assertEqual((rej.admission.accepted, rej.admission.code), (False, "BACKEND_UNAVAILABLE"))
         self.assertEqual(e6.commands(), [])
 

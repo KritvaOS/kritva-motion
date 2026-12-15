@@ -42,7 +42,7 @@ def confirm(e, cid, t):
 
 def clear(e, fault_id, t, jid="joint-1", **kw):
     kw.setdefault("human_operator_attested", True)
-    return e.submit(S.env("CLEAR_FAULT", jid, parameters={"fault_id": fault_id}), t, **kw)
+    return e.submit(S.env("CLEAR_FAULT", jid, parameters={"fault_id": fault_id}), t, **{**S.AUTH, **kw})
 
 
 def fresh(e, t, jid="joint-1", pos=0.0):
@@ -51,7 +51,7 @@ def fresh(e, t, jid="joint-1", pos=0.0):
 
 def stopped(e, t, jid="joint-1"):
     """A confirmed STOP at t: the backend confirms the controlled-stop condition."""
-    sid = e.submit(S.stop_cmd(jid), t).command_id
+    sid = e.submit(S.stop_cmd(jid), t, **S.AUTH).command_id
     confirm(e, sid, t)
     return sid
 
@@ -83,7 +83,7 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual(states(e, cid), [("FAILED", "FEEDBACK_LOST")])
         snap = e.joint_state("joint-1", 400)
         self.assertEqual((snap["control_state"], snap["health_state"]), ("IDLE", "FAULTED"))   # stopped, never HOLDING
-        self.assertEqual(e.submit(S.hold_cmd(), 401).admission.code, "TARGET_FAULTED")
+        self.assertEqual(e.submit(S.hold_cmd(), 401, **S.AUTH).admission.code, "TARGET_FAULTED")
         # an INVALID sample is a loss at once
         e2 = S.engine()
         x2 = running_move(e2, 1)
@@ -94,7 +94,7 @@ class TestFaultConformance(unittest.TestCase):
         # a pending HOLD is execution too, and it is stopped, not repeated
         e3 = S.engine()
         S.ready(e3, t=1)
-        hid = e3.submit(S.hold_cmd(), 1).command_id
+        hid = e3.submit(S.hold_cmd(), 1, **S.AUTH).command_id
         e3.execution_started(hid, "ref-" + hid, 2)
         r3 = e3.tick(300)
         self.assertEqual([(q["op"], q["cause"]) for q in r3.requests], [("request_termination", "FAULT")])
@@ -127,9 +127,9 @@ class TestFaultConformance(unittest.TestCase):
         snap = e.joint_state("joint-1", 1001)
         self.assertEqual((snap["control_state"], snap["health_state"]), ("IDLE", "DEGRADED"))
         # the policy permits only SET_VELOCITY: a SET_VELOCITY is accepted, SET_POSITION is not
-        self.assertEqual(e.submit(S.pos_cmd(0.2), 1002).admission.code, "TARGET_DEGRADED")
-        self.assertEqual(e.submit(S.hold_cmd(), 1002).admission.code, "TARGET_DEGRADED")
-        self.assertTrue(e.submit(S.vel_cmd(0.1), 1002).admission.accepted)
+        self.assertEqual(e.submit(S.pos_cmd(0.2), 1002, **S.AUTH).admission.code, "TARGET_DEGRADED")
+        self.assertEqual(e.submit(S.hold_cmd(), 1002, **S.AUTH).admission.code, "TARGET_DEGRADED")
+        self.assertTrue(e.submit(S.vel_cmd(0.1), 1002, **S.AUTH).admission.accepted)
         # feedback back: the reason ends and the health returns to READY, the running command untouched
         e.feedback("joint-1", S.sample(0.0), 1100)
         snap = e.joint_state("joint-1", 1100)
@@ -196,14 +196,14 @@ class TestFaultConformance(unittest.TestCase):
         # accepted and never dispatched: nothing to terminate, it fails at once
         e2 = S.engine()
         S.ready(e2, t=1)
-        nid = e2.submit(S.vel_cmd(0.1), 1, defer_dispatch=True).command_id
+        nid = e2.submit(S.vel_cmd(0.1), 1, defer_dispatch=True, **S.AUTH).command_id
         r2 = e2.joint_fault("joint-1", "JOINT_LIMIT_VIOLATION", 2)
         self.assertEqual(states(e2, nid), [("FAILED", "JOINT_LIMIT_VIOLATION")])
         self.assertEqual(r2.requests, [])
         # dispatched, start not yet confirmed
         e3 = S.engine()
         S.ready(e3, t=1)
-        d = e3.submit(S.vel_cmd(0.1), 1).command_id
+        d = e3.submit(S.vel_cmd(0.1), 1, **S.AUTH).command_id
         r3 = e3.joint_fault("joint-1", "TRACKING_ERROR", 2)
         self.assertEqual([(q["op"], q["cause"]) for q in r3.requests], [("request_termination", "FAULT")])
         self.assertEqual((e3.command(d)["state"], e3.command(d)["phase"]), ("ACCEPTED", "TERMINATING"))
@@ -213,7 +213,7 @@ class TestFaultConformance(unittest.TestCase):
         # a HOLD pending engagement
         e4 = S.engine()
         S.ready(e4, t=1)
-        h = e4.submit(S.hold_cmd(), 1).command_id
+        h = e4.submit(S.hold_cmd(), 1, **S.AUTH).command_id
         e4.execution_started(h, "ref-" + h, 2)
         e4.joint_fault("joint-1", "TRACKING_ERROR", 3)
         confirm(e4, h, 4)
@@ -340,10 +340,10 @@ class TestFaultConformance(unittest.TestCase):
         fresh(e, 1)
         S.submit_start(e, S.vel_cmd(0.1, duration=50), 1, 1)                    # IDLE to ACTIVE
         e.tick(51)                                                              # ACTIVE to IDLE (completion)
-        hid = e.submit(S.hold_cmd(), 52).command_id
+        hid = e.submit(S.hold_cmd(), 52, **S.AUTH).command_id
         e.execution_started(hid, "ref-" + hid, 53)
         e.hold_confirmed(hid, "ref-" + hid, 54)                                 # IDLE to HOLDING
-        mid = e.submit(S.vel_cmd(0.1), 55).command_id
+        mid = e.submit(S.vel_cmd(0.1), 55, **S.AUTH).command_id
         e.execution_started(mid, "ref-" + mid, 56)                              # HOLDING to ACTIVE
         e.tick(300)                                                             # optional feedback lost: READY to DEGRADED
         e.joint_fault("joint-1", "TRACKING_ERROR", 301)                         # DEGRADED to FAULTED
@@ -359,13 +359,13 @@ class TestFaultConformance(unittest.TestCase):
         # HOLDING to IDLE (a confirmed stop on a held joint) and HOLDING to UNKNOWN (backend lost while holding)
         e2 = S.engine()
         S.ready(e2, t=1)
-        h2 = e2.submit(S.hold_cmd(), 1).command_id
+        h2 = e2.submit(S.hold_cmd(), 1, **S.AUTH).command_id
         e2.execution_started(h2, "ref-" + h2, 1)
         e2.hold_confirmed(h2, "ref-" + h2, 1)
         stopped(e2, 2)
         e3 = S.engine()
         S.ready(e3, t=1)
-        h3 = e3.submit(S.hold_cmd(), 1).command_id
+        h3 = e3.submit(S.hold_cmd(), 1, **S.AUTH).command_id
         e3.execution_started(h3, "ref-" + h3, 1)
         e3.hold_confirmed(h3, "ref-" + h3, 1)
         e3.backend_health("FAULTED", 2)
@@ -380,7 +380,7 @@ class TestFaultConformance(unittest.TestCase):
         # IDLE to UNKNOWN (a STOP that is never confirmed)
         e6 = S.engine()
         S.ready(e6, t=1)
-        e6.submit(S.stop_cmd(), 2)
+        e6.submit(S.stop_cmd(), 2, **S.AUTH)
         e6.tick(2 + BOUND)
         for x in (e2, e3, e4, e5, e6):
             note(x)
@@ -399,7 +399,7 @@ class TestFaultConformance(unittest.TestCase):
         """FAILED and FAULTED are independent: a command can fail with the joint READY, and a joint fault can occur with no active command."""
         e = S.engine()
         S.ready(e, t=1)
-        d = e.submit(S.vel_cmd(0.1, deadline_ms=100), 1, defer_dispatch=True).command_id
+        d = e.submit(S.vel_cmd(0.1, deadline_ms=100), 1, defer_dispatch=True, **S.AUTH).command_id
         e.tick(101)
         self.assertEqual(states(e, d), [("FAILED", "DEADLINE_EXPIRED")])
         snap = e.joint_state("joint-1", 101)
@@ -408,7 +408,7 @@ class TestFaultConformance(unittest.TestCase):
         # a unconfirmed-bound failure of a rejected STOP leaves the joint READY too
         e1 = S.engine()
         S.ready(e1, t=1)
-        s1 = e1.submit(S.stop_cmd(), 2).command_id
+        s1 = e1.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         e1.termination_refused(s1, "ref-" + s1, 3)
         self.assertEqual((states(e1, s1), e1.joint_state("joint-1", 3)["health_state"]),
                          ([("FAILED", "BACKEND_REJECTED_DISPATCH")], "READY"))
@@ -468,7 +468,7 @@ class TestFaultConformance(unittest.TestCase):
         r = clear(e, fid, t)                                                     # even with the human attribute
         self.assertEqual((r.admission.accepted, r.admission.code, r.command_id), (False, "FAULT_NOT_CLEARABLE", None))
         self.assertEqual(e.joint_state("joint-1", t)["health_state"], "FAULTED")
-        sid = e.submit(S.stop_cmd(), t + 1).command_id                           # the recovery step
+        sid = e.submit(S.stop_cmd(), t + 1, **S.AUTH).command_id                           # the recovery step
         self.assertEqual(clear(e, fid, t + 2).admission.code, "FAULT_NOT_CLEARABLE")   # a stop that is not confirmed is not recovery
         confirm(e, sid, t + 3)
         self.assertEqual(e.joint_state("joint-1", t + 3)["control_state"], "IDLE")
@@ -490,13 +490,13 @@ class TestFaultConformance(unittest.TestCase):
         stopped(e, 4)                                                            # resolves the stop-related causes
         fresh(e, 5)
         # a CLIENT_AUTHORIZED fault needs no human attribute; the other one does
-        r1 = e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": f1}), 5)
+        r1 = e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": f1}), 5, **S.AUTH)
         self.assertTrue(r1.admission.accepted, r1.admission)
         self.assertEqual(states(e, r1.command_id), [("COMPLETED", "FAULT_CLEARED")])
         self.assertEqual([(f["fault_id"], f["state"]) for f in e.faults("joint-1")], [(f1, "CLEARED"), (f2, "ACTIVE")])
         snap = e.joint_state("joint-1", 5)
         self.assertEqual((snap["health_state"], snap["fault_ids"]), ("FAULTED", [f2]))   # one fault is left
-        self.assertEqual(e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": f2}), 6).admission.code,
+        self.assertEqual(e.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": f2}), 6, **S.AUTH).admission.code,
                          "HUMAN_CONFIRMATION_REQUIRED")
         self.assertEqual(e.faults("joint-1")[0]["cleared_by"], r1.command_id)
         # an already cleared fault, an unknown fault and a fault of another joint are not found
@@ -526,7 +526,7 @@ class TestFaultConformance(unittest.TestCase):
         confirm(e2, m2, 302)
         fid = e2.faults("joint-1")[0]["fault_id"]
         self.assertEqual(e2.joint_state("joint-1", 302)["health_state"], "FAULTED")
-        ok = e2.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": fid}), 303)
+        ok = e2.submit(S.env("CLEAR_FAULT", "joint-1", parameters={"fault_id": fid}), 303, **S.AUTH)
         self.assertTrue(ok.admission.accepted, ok.admission)
         snap = e2.joint_state("joint-1", 303)
         self.assertEqual((snap["health_state"], snap["degradation_reasons"]), ("DEGRADED", ["FEEDBACK_OPTIONAL_UNAVAILABLE"]))
@@ -538,7 +538,7 @@ class TestFaultConformance(unittest.TestCase):
         """A fault during a pending CANCEL: target FAILED with the first fault code, the CANCEL command FAILED with the same reason, joint FAULTED, control state per confirmation."""
         e = S.engine()
         xid = running_move(e, 1)
-        cid = e.submit(S.cancel_cmd(xid), 100).command_id
+        cid = e.submit(S.cancel_cmd(xid), 100, **S.AUTH).command_id
         self.assertEqual(e.command(xid)["phase"], "TERMINATING")
         res = e.joint_fault("joint-1", "TRACKING_ERROR", 600)
         t = e.command(xid)["termination"]
@@ -556,7 +556,7 @@ class TestFaultConformance(unittest.TestCase):
         # unconfirmed: both fail TERMINATION_UNCONFIRMED and the control state follows the missing confirmation
         e2 = S.engine()
         x2 = running_move(e2, 1)
-        c2 = e2.submit(S.cancel_cmd(x2), 100).command_id
+        c2 = e2.submit(S.cancel_cmd(x2), 100, **S.AUTH).command_id
         e2.joint_fault("joint-1", "TRACKING_ERROR", 600)
         e2.tick(100 + BOUND)
         self.assertEqual(states(e2, x2, c2), [("FAILED", "TERMINATION_UNCONFIRMED")] * 2)
@@ -569,7 +569,7 @@ class TestFaultConformance(unittest.TestCase):
         # the STOP joined the attempt of a running command
         e = S.engine()
         xid = running_move(e, 1)
-        sid = e.submit(S.stop_cmd(), 100).command_id
+        sid = e.submit(S.stop_cmd(), 100, **S.AUTH).command_id
         e.joint_fault("joint-1", "TRACKING_ERROR", 200)
         self.assertEqual([x["cause"] for x in e.command(xid)["termination"]["causes"]], ["STOP_REQUESTED", "FAULT"])
         confirm(e, xid, 300)
@@ -581,7 +581,7 @@ class TestFaultConformance(unittest.TestCase):
         # the STOP owns its attempt (nothing was active) and the fault is appended to it
         e2 = S.engine()
         S.ready(e2, t=1)
-        s2 = e2.submit(S.stop_cmd(), 2).command_id
+        s2 = e2.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         r = e2.joint_fault("joint-1", "JOINT_LIMIT_VIOLATION", 3)
         self.assertEqual([q for q in r.requests if q["op"] == "request_termination"], [])   # one request already outstanding
         self.assertEqual([x["cause"] for x in e2.command(s2)["termination"]["causes"]], ["STOP_REQUESTED", "FAULT"])
@@ -593,7 +593,7 @@ class TestFaultConformance(unittest.TestCase):
         # unconfirmed it fails TERMINATION_UNCONFIRMED, as for any command
         e3 = S.engine()
         S.ready(e3, t=1)
-        s3 = e3.submit(S.stop_cmd(), 2).command_id
+        s3 = e3.submit(S.stop_cmd(), 2, **S.AUTH).command_id
         e3.joint_fault("joint-1", "TRACKING_ERROR", 3)
         e3.tick(2 + BOUND)
         self.assertEqual(states(e3, s3), [("FAILED", "TERMINATION_UNCONFIRMED")])
@@ -603,7 +603,7 @@ class TestFaultConformance(unittest.TestCase):
         e = S.engine()
         snap = e.joint_state("joint-1", 0)
         self.assertEqual((snap["control_state"], snap["health_state"]), ("UNKNOWN", "READY"))
-        self.assertEqual(e.submit(S.vel_cmd(0.1), 1).admission.code, "TARGET_STATE_UNKNOWN")   # never assumed IDLE
+        self.assertEqual(e.submit(S.vel_cmd(0.1), 1, **S.AUTH).admission.code, "TARGET_STATE_UNKNOWN")   # never assumed IDLE
         for label, args in (("stale", ("IDLE", 201)), ("partial", (None, 0)), ("ambiguous", ("MOVING", 0)),
                             ("no age", ("IDLE", None)), ("negative age", ("IDLE", -1))):
             with self.subTest(report=label):
@@ -633,7 +633,7 @@ class TestFaultConformance(unittest.TestCase):
         e.backend_health("AVAILABLE", t + 1)
         snap = e.joint_state("joint-1", t + 1)
         self.assertEqual((snap["control_state"], snap["health_state"]), ("UNKNOWN", "FAULTED"))   # returning alone recovers nothing
-        sid = e.submit(S.stop_cmd(), t + 2).command_id                           # an authorized STOP
+        sid = e.submit(S.stop_cmd(), t + 2, **S.AUTH).command_id                           # an authorized STOP
         confirm(e, sid, t + 3)                                                   # the backend confirms the stopped condition
         self.assertEqual(states(e, sid), [("COMPLETED", "STOP_CONFIRMED")])
         snap = e.joint_state("joint-1", t + 3)
@@ -648,7 +648,7 @@ class TestFaultConformance(unittest.TestCase):
         x2 = running_move(e2, 1)
         e2.terminate(x2, "CANCEL_REQUESTED", 2)
         e2.tick(2 + BOUND)
-        s2 = e2.submit(S.stop_cmd(), 20 + BOUND).command_id
+        s2 = e2.submit(S.stop_cmd(), 20 + BOUND, **S.AUTH).command_id
         e2.tick(20 + 2 * BOUND)                                                  # the STOP is never confirmed
         self.assertEqual(states(e2, s2), [("FAILED", "TERMINATION_UNCONFIRMED")])
         t2 = 30 + 2 * BOUND
@@ -663,7 +663,7 @@ class TestFaultConformance(unittest.TestCase):
             self.assertEqual((r.admission.accepted, r.admission.code), (False, "FAULT_NOT_CLEARABLE"))
         self.assertEqual(len(e2.commands()), n)
         for cmd in (S.vel_cmd(0.1), S.pos_cmd(0.2), S.hold_cmd()):
-            self.assertFalse(e2.submit(cmd, t2 + 3).admission.accepted)          # ordinary motion stays unavailable
+            self.assertFalse(e2.submit(cmd, t2 + 3, **S.AUTH).admission.accepted)          # ordinary motion stays unavailable
         self.assertEqual(e2.joint_state("joint-1", t2 + 3)["health_state"], "FAULTED")
 
     def test_CT_FLT_18(self):
@@ -677,23 +677,23 @@ class TestFaultConformance(unittest.TestCase):
             e1 = S.engine(S.config(degradation_policy=POLICY_ALL))
             S.ready(e1, t=1)
             e1.backend_health("DEGRADED", 2)
-            self.assertTrue(e1.submit(cmd, 3).admission.accepted)
+            self.assertTrue(e1.submit(cmd, 3, **S.AUTH).admission.accepted)
         # the same permission with stale feedback: nothing that needs feedback is admissible
         for cmd in (S.pos_cmd(0.2), S.hold_cmd(), S.vel_cmd(0.1)):
-            r = e.submit(cmd, 1000)
+            r = e.submit(cmd, 1000, **S.AUTH)
             self.assertEqual((r.admission.accepted, r.admission.code), (False, "FEEDBACK_STALE"))
         # with feedback missing altogether
         e2 = S.engine(S.config(degradation_policy=POLICY_ALL))
         e2.status_report("joint-1", "IDLE", 0, 1)
         e2.backend_health("DEGRADED", 2)
         for cmd in (S.pos_cmd(0.2), S.hold_cmd(), S.vel_cmd(0.1)):
-            self.assertEqual(e2.submit(cmd, 3).admission.code, "FEEDBACK_UNAVAILABLE")
+            self.assertEqual(e2.submit(cmd, 3, **S.AUTH).admission.code, "FEEDBACK_UNAVAILABLE")
         # a degradation reason with no policy permits no movement
         e3 = S.engine()
         S.ready(e3, t=1)
         e3.backend_health("DEGRADED", 2)
         for cmd in (S.pos_cmd(0.2), S.hold_cmd(), S.vel_cmd(0.1)):
-            self.assertEqual(e3.submit(cmd, 3).admission.code, "TARGET_DEGRADED")
+            self.assertEqual(e3.submit(cmd, 3, **S.AUTH).admission.code, "TARGET_DEGRADED")
         # a SET_VELOCITY whose feedback is not required is accepted under the policy and is never completed without evidence
         cfg = S.config(feedback_required=False, feedback_timeout_policy="DEGRADE", degradation_policy=POLICY_ALL)
         e4 = S.engine(cfg)
@@ -706,11 +706,11 @@ class TestFaultConformance(unittest.TestCase):
         e5 = S.engine(cfg)
         e5.status_report("joint-1", "IDLE", 0, 1)
         e5.backend_health("DEGRADED", 2)
-        self.assertEqual(e5.submit(S.pos_cmd(0.2), 3).admission.code, "FEEDBACK_UNAVAILABLE")
-        self.assertEqual(e5.submit(S.hold_cmd(), 3).admission.code, "FEEDBACK_UNAVAILABLE")
-        self.assertTrue(e5.submit(S.vel_cmd(0.1), 3).admission.accepted)
+        self.assertEqual(e5.submit(S.pos_cmd(0.2), 3, **S.AUTH).admission.code, "FEEDBACK_UNAVAILABLE")
+        self.assertEqual(e5.submit(S.hold_cmd(), 3, **S.AUTH).admission.code, "FEEDBACK_UNAVAILABLE")
+        self.assertTrue(e5.submit(S.vel_cmd(0.1), 3, **S.AUTH).admission.accepted)
         # queries and STOP stay available
-        self.assertTrue(e3.submit(S.stop_cmd(), 4).admission.accepted)
+        self.assertTrue(e3.submit(S.stop_cmd(), 4, **S.AUTH).admission.accepted)
         self.assertEqual(e3.joint_state("joint-1", 4)["health_state"], "DEGRADED")
 
     def test_CT_FLT_19(self):
@@ -755,7 +755,7 @@ class TestFaultConformance(unittest.TestCase):
             e.status_report("joint-1", args[0], args[1], 3)
         self.assertEqual(e.joint_state("joint-1", 3)["control_state"], "UNKNOWN")
         # separately, by a confirmed STOP: the receipt of the STOP is not enough
-        sid = e.submit(S.stop_cmd(), 4).command_id
+        sid = e.submit(S.stop_cmd(), 4, **S.AUTH).command_id
         self.assertEqual(e.joint_state("joint-1", 4)["control_state"], "UNKNOWN")
         e.termination_request_accepted(sid, "ref-" + sid, 5)
         self.assertEqual(e.joint_state("joint-1", 5)["control_state"], "UNKNOWN")
@@ -779,7 +779,7 @@ class TestFaultConformance(unittest.TestCase):
         snap = e.joint_state("joint-1", t)
         self.assertEqual((snap["control_state"], snap["health_state"], snap["fault_ids"]), ("IDLE", "FAULTED", [fid]))
         self.assertEqual([f["state"] for f in e.faults("joint-1")], ["ACTIVE"])
-        self.assertEqual(e.submit(S.vel_cmd(0.1), t + 1).admission.code, "TARGET_FAULTED")   # still locked out
+        self.assertEqual(e.submit(S.vel_cmd(0.1), t + 1, **S.AUTH).admission.code, "TARGET_FAULTED")   # still locked out
         fresh(e, t + 2)
         self.assertEqual(clear(e, fid, t + 2).admission.code, "FAULT_NOT_CLEARABLE")          # the report did not resolve the cause
         # only the stop and then CLEAR_FAULT clear it
@@ -823,7 +823,7 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual([f["state"] for f in e.faults("joint-1")], ["ACTIVE", "ACTIVE"])
         # a termination begins in the window: nothing is cleared while it is outstanding
         e, fa, cid = prepared()
-        s2 = e.submit(S.stop_cmd(), 6).command_id
+        s2 = e.submit(S.stop_cmd(), 6, **S.AUTH).command_id
         r = e.dispatch(cid, 7)
         self.assertEqual([x["reason"] for x in r.ignored], ["precondition_not_met:FAULT_NOT_CLEARABLE"])
         self.assertEqual((e.command(cid)["state"], e.faults("joint-1")[0]["state"]), ("ACCEPTED", "ACTIVE"))
@@ -835,7 +835,7 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual(e.joint_state("joint-1", 6 + BOUND)["health_state"], "FAULTED")
         # the same window with a termination that is confirmed: no new fault, so it is applied afterwards
         e, fa, cid = prepared()
-        s3 = e.submit(S.stop_cmd(), 6).command_id
+        s3 = e.submit(S.stop_cmd(), 6, **S.AUTH).command_id
         confirm(e, s3, 7)
         fresh(e, 8)
         e.dispatch(cid, 8)
