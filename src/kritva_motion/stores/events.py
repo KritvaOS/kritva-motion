@@ -14,11 +14,7 @@ Sequence numbers start at 1 and rise by one per stream in publication order, wha
 events) and finding F-8 (the engine emits no BACKEND_HEALTH_CHANGED or FEEDBACK_STATUS_CHANGED event).
 """
 import copy
-
-try:                                    # a Protocol only documents the port; nothing implements it in src
-    from typing import Protocol
-except ImportError:                     # pragma: no cover
-    Protocol = object
+from typing import Protocol             # a Protocol only documents the port; nothing implements it in src
 
 
 class EventSink(Protocol):
