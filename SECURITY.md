@@ -5,7 +5,7 @@
 
 ## 1. Scope
 
-Reproducible security vulnerabilities in this repository's code, tooling, documentation and CI configuration. The repository currently holds planning files and no implementation.
+Reproducible security vulnerabilities in this repository's code, tooling, documentation and CI configuration. The repository holds planning records, a draft contract and a software-only reference implementation under `src/kritva_motion/` (validator, lifecycle engine, stores, backend interface, scripted simulator and driver) with its tests and gate scripts. It has no runtime process, no real backend and no hardware.
 
 ## 2. Do not disclose unfixed vulnerabilities publicly
 
