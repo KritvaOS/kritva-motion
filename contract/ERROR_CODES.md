@@ -1,6 +1,6 @@
 # Motion Error and Reason Codes v0.1.0-draft
 
-Status: DRAFT revision 5. Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
+Status: DRAFT, part of contract revision 6 (no code changed since revision 5). Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
 
 Retryable means a client may resubmit later without changing the request: it says nothing about whether doing so is safe. Clients decide by the code, never by the message text.
 
