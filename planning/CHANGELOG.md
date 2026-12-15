@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Removed the `Claude outputs/` folder (three operator scratch scripts, `PASTE.txt`, `PASTE_MOTION.txt` and `PASTE_PROGRAM.txt`, added by pull request 27) from the tree, and `.gitignore` now ignores `Claude outputs/` and `PASTE*.txt` (Tasks: None; audit finding KCI-MOTION-03, issue 79). Nothing in the repository referred to the folder; git history keeps the files. No code, test, contract, schema, baseline, weight or credit change.
+
 - Post-merge facts for the V2-M1-MOTION-001 record (Tasks: None; docs only, D-190): `COMPLETION_RECORD.md`, `planning/MILESTONE_STATUS.md` and the README state the merge commit 4e072fd of pull request 72, the annotated v0.1.0 preview tag on it and the passing check runs. No code, schema, baseline, weight or credit changes.
 
 - Contract revision 6 and a completion record for V2-M1-MOTION-001 (Tasks: None; docs only, kritva-program decision D-190): `contract/MOTION_CONTRACT.md` revises the status line and adds one sentence to the PROVISIONAL rule saying that a v0.1.0 preview tag identifies a revision and does not freeze a PROVISIONAL section (section 16 and open item 1 are unchanged); `COMPLETION_RECORD.md` gains the record of V2-M1-MOTION-001 (KOS-MOTION-001, evidence commit 3b9e12b, runs 41876610087, 41876610409 and 41876610404, deferred work, approvals); `planning/MILESTONE_STATUS.md` and the README state that an annotated v0.1.0 preview tag is created only after this change merges and its checks pass. No code, schema, baseline, weight or credit changes.
