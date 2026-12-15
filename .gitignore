@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+# Agent and operator scratch output is never part of the repository.
+Claude outputs/
+PASTE*.txt

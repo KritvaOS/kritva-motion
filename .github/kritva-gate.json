@@ -19,7 +19,13 @@
     "ACCEPTANCE_CRITERIA.md",
     "Makefile",
     "scripts/pipeline/",
-    "scripts/security/"
+    "scripts/security/",
+    "scripts/test_gate.py",
+    "scripts/integration_gate.py",
+    "scripts/regression_gate.py",
+    "scripts/regression_update.py",
+    "tests/manifest/",
+    "tests/regression/golden/"
   ],
   "repo_id": "kritva-motion",
   "required_approvals": [
