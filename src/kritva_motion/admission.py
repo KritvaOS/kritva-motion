@@ -91,9 +91,9 @@ class AdmissionContext:
                             attribute (13.6)
     """
     command: Any
-    identity: str = "VALID"
+    identity: str = "MISSING"
     supported_contract_major: int = 0
-    permission_granted: bool = True
+    permission_granted: bool = False
     idempotency: dict = dc_field(default_factory=lambda: {"status": "NEW"})
     active_config: Optional[dict] = None
     commands: dict = dc_field(default_factory=dict)
@@ -719,8 +719,8 @@ class QueryContext:
     """
     query_type: str
     argument: Any = None
-    identity: str = "VALID"
-    permission_granted: bool = True
+    identity: str = "MISSING"
+    permission_granted: bool = False
     active_config: Optional[dict] = None
     commands: dict = dc_field(default_factory=dict)
 

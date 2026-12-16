@@ -84,7 +84,7 @@ class ConfigurationRegistry:
         return copy.deepcopy(self._log)
 
     # -- operations ------------------------------------------------------------------------------
-    def activate(self, config, now_ms, permission_granted=True):
+    def activate(self, config, now_ms, permission_granted=False):
         """Validate, then activate a new version for commands accepted from now on."""
         result = cv.validate_configuration(config, self._capabilities)
         version = config.get("config_version") if isinstance(config, dict) else None

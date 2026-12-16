@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tests" / "validator"))
 import test_admission as base  # noqa: E402
 from kritva_motion.lifecycle import LifecycleEngine  # noqa: E402
 
-env, joint = base.env, base.joint
+env, joint, AUTH = base.env, base.joint, base.AUTH
 
 
 def config(**joint_1_over):
@@ -48,7 +48,7 @@ def ready(e, jid="joint-1", t=0, pos=0.0):
 
 def submit_start(e, cmd, t_submit, t_start=None):
     """Submit, then confirm the start. Returns (command_id, submit result)."""
-    r = e.submit(cmd, t_submit)
+    r = e.submit(cmd, t_submit, **AUTH)
     assert r.admission.accepted, r.admission
     cid = r.command_id
     e.execution_started(cid, e.command(cid)["backend_reference"], t_submit if t_start is None else t_start)

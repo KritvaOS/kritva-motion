@@ -23,7 +23,7 @@ class TestOrderAtOneReading(unittest.TestCase):
     def test_start_applied_before_a_tick_at_the_deadline_starts_the_command(self):
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
         e.execution_started(cid, "ref-" + cid, 301)      # input first, at the very reading of the deadline
         e.tick(301)
         self.assertEqual(e.command(cid)["state"], "RUNNING")
@@ -31,7 +31,7 @@ class TestOrderAtOneReading(unittest.TestCase):
     def test_tick_first_at_the_deadline_fails_the_command(self):
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
         e.tick(301)
         self.assertEqual(e.command(cid)["phase"], "TERMINATING")
         e.execution_started(cid, "ref-" + cid, 301)
@@ -51,9 +51,9 @@ class TestOrderAtOneReading(unittest.TestCase):
         S.ready(e, t=0)
         e.status_report("joint-p", "IDLE", 0, 0)
         e.feedback("joint-p", S.sample(0.1), 0)
-        a = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id
+        a = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
         b = e.submit(S.env("SET_POSITION", "joint-p", parameters={"target_position": 0.2, "unit": "m"},
-                           deadline_ms=300), 1).command_id
+                           deadline_ms=300), 1, **S.AUTH).command_id
         res = e.tick(301)
         self.assertEqual([q["command_id"] for q in ops(res, "request_termination")], [a, b])
 
@@ -128,11 +128,11 @@ class TestEffectsOnTheJoint(unittest.TestCase):
         e = S.engine()
         cid = running(e)
         e.terminate(cid, "CANCEL_REQUESTED", 10)
-        busy = e.submit(S.pos_cmd(0.2), 11)
+        busy = e.submit(S.pos_cmd(0.2), 11, **S.AUTH)
         self.assertEqual(busy.admission.code, "TARGET_BUSY")
         e.termination_confirmed(cid, "ref-" + cid, 12)
         e.feedback("joint-1", S.sample(0.0), 13)
-        self.assertTrue(e.submit(S.pos_cmd(0.2), 14).admission.accepted)
+        self.assertTrue(e.submit(S.pos_cmd(0.2), 14, **S.AUTH).admission.accepted)
 
     def test_nothing_completes_a_command_with_an_outstanding_termination(self):
         cfg = S.config(settling_duration_ms=0, position_tolerance=0.01)
@@ -165,7 +165,7 @@ class TestEffectsOnTheJoint(unittest.TestCase):
     def test_confirmed_termination_of_an_unstarted_command_leaves_the_joint_idle(self):
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5), 1).command_id
+        cid = e.submit(S.pos_cmd(0.5), 1, **S.AUTH).command_id
         e.terminate(cid, "CANCEL_REQUESTED", 2)
         e.termination_confirmed(cid, "ref-" + cid, 3)
         s = e.joint_state("joint-1", 3)
@@ -176,8 +176,8 @@ class TestEffectsOnTheJoint(unittest.TestCase):
         S.ready(e, t=1)
         e.status_report("joint-p", "IDLE", 0, 1)
         e.feedback("joint-p", S.sample(0.1), 1)
-        a = e.submit(S.pos_cmd(0.5), 1).command_id
-        b = e.submit(S.env("SET_POSITION", "joint-p", parameters={"target_position": 0.2, "unit": "m"}), 1).command_id
+        a = e.submit(S.pos_cmd(0.5), 1, **S.AUTH).command_id
+        b = e.submit(S.env("SET_POSITION", "joint-p", parameters={"target_position": 0.2, "unit": "m"}), 1, **S.AUTH).command_id
         e.terminate(a, "CANCEL_REQUESTED", 2)
         e.tick(2 + BOUND)
         self.assertEqual(e.command(a)["reason_code"], "TERMINATION_UNCONFIRMED")
@@ -189,7 +189,7 @@ class TestDispatchInput(unittest.TestCase):
     def test_dispatch_after_deferral_issues_one_request_and_sets_the_phase(self):
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True).command_id
+        cid = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True, **S.AUTH).command_id
         self.assertEqual(e.execution_started(cid, "ref-" + cid, 2).ignored[0]["reason"], "not_dispatched")
         res = e.dispatch(cid, 3)
         self.assertEqual([r["op"] for r in res.requests], ["dispatch"])
@@ -202,7 +202,7 @@ class TestDispatchInput(unittest.TestCase):
     def test_default_submit_is_unchanged(self):
         e = S.engine()
         S.ready(e, t=0)
-        r = e.submit(S.pos_cmd(0.5), 1)
+        r = e.submit(S.pos_cmd(0.5), 1, **S.AUTH)
         self.assertEqual((e.command(r.command_id)["phase"], [q["op"] for q in r.requests]), ("DISPATCH_PENDING", ["dispatch"]))
 
 
@@ -224,7 +224,7 @@ class TestDeterminism(unittest.TestCase):
         e = S.engine()
         out = []
         S.ready(e, t=0)
-        r = e.submit(S.pos_cmd(0.5, execution_timeout_ms=300), 1, utc="u1")
+        r = e.submit(S.pos_cmd(0.5, execution_timeout_ms=300), 1, utc="u1", **S.AUTH)
         cid = r.command_id
         out.append(r)
         out.append(e.execution_started(cid, "ref-" + cid, 2, "u2"))

@@ -359,7 +359,7 @@ class TestQueryPath(unittest.TestCase):
 
     def q(self, **over):
         kw = dict(query_type="GET_JOINT_STATE", argument="joint-1", active_config=copy.deepcopy(base.CONFIG),
-                  commands={"cmd-1": {"visible": True}})
+                  commands={"cmd-1": {"visible": True}}, **base.AUTH)
         kw.update(over)
         return ad.QueryContext(**kw)
 

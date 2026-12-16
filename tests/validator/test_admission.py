@@ -44,6 +44,9 @@ SNAPSHOT = {"joint_id": "joint-1", "control_state": "IDLE", "health_state": "REA
 CONFIG = {"config_version": "1", "joints": [joint(), CONTINUOUS, PRISMATIC]}
 LIMITS = {"joint-1": {"no_narrower_limit": True}, "joint-c": {"no_narrower_limit": True}, "joint-p": {"no_narrower_limit": True}}
 BACKEND = {"health": "AVAILABLE", "capabilities": CAPS, "joint_limits": LIMITS}
+# The identity and authorization results of an authorized client. They are supplied inputs (contract 16);
+# left out, admission denies, so every test of an authorized client passes them explicitly.
+AUTH = {"identity": "VALID", "permission_granted": True}
 
 
 def env(kind="SET_POSITION", target_id="joint-1", **over):
@@ -63,7 +66,7 @@ def ctx(cmd=None, **over):
         command=cmd if cmd is not None else env(), active_config=copy.deepcopy(CONFIG), backend=copy.deepcopy(BACKEND),
         commands={"cmd-1": {"operation": "SET_POSITION", "state": "RUNNING", "visible": True}},
         faults={"fault-1": {"joint_id": "joint-1", "visible": True, "code": "FEEDBACK_LOST", "cause_resolved": True}},
-        joint_state=copy.deepcopy(SNAPSHOT), feedback_received_monotonic_ms=1000.0, reference_time_ms=1100.0)
+        joint_state=copy.deepcopy(SNAPSHOT), feedback_received_monotonic_ms=1000.0, reference_time_ms=1100.0, **AUTH)
     base.update(over)
     return ad.AdmissionContext(**base)
 

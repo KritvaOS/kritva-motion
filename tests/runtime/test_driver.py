@@ -18,7 +18,7 @@ from kritva_motion.runtime.driver import DEFAULT_BUFFER_LIMIT  # noqa: E402
 
 
 def submit(d, cmd, t=10, **kw):
-    r = d.submit(A, cmd, t, f"2026-11-15T00:00:{t:02d}Z", **kw)
+    r = d.submit(A, cmd, t, f"2026-11-15T00:00:{t:02d}Z", **{**S.AUTH, **kw})
     assert r.admission.accepted, r.admission
     return r.command_id
 
@@ -66,7 +66,7 @@ class TestCapabilityCheckBeforeDispatch(unittest.TestCase):
         first = submit(d, S.vel_cmd(0.1), 10)
         second = d.submit(A, S.vel_cmd(0.1, jid=JP, unit="m/s", client_request_id="req-2") if False else
                           S.env("SET_VELOCITY", JP, parameters={"target_velocity": 0.05, "unit": "m/s"}, client_request_id="req-2"),
-                          11, "2026-11-15T00:00:11Z")
+                          11, "2026-11-15T00:00:11Z", **S.AUTH)
         self.assertTrue(second.admission.accepted, second.admission)
         self.assertEqual(view(e, first)[0], "ACCEPTED")
         self.assertEqual(view(e, second.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
@@ -92,7 +92,7 @@ class TestCapabilityCheckBeforeDispatch(unittest.TestCase):
         d = Driver(e, co, drift)
         drift._calls = 0
         # the STOP is admitted from the first declaration read, and refused at the second (declaration changed)
-        stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+        stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
         self.assertTrue(stop.admission.accepted, stop.admission)
         self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
         self.assertNotIn("request_termination", drift.received)
@@ -187,7 +187,7 @@ class TestReportsDriveTheLifecycle(unittest.TestCase):
                 h = submit(d, S.hold_cmd(), 10)
                 d.poll(12)
                 self.assertEqual(e.joint_state(J1, 12)["control_state"], "HOLDING")
-                mv = d.submit(A, S.vel_cmd(0.1, client_request_id="req-2"), 20, "2026-11-15T00:00:20Z")
+                mv = d.submit(A, S.vel_cmd(0.1, client_request_id="req-2"), 20, "2026-11-15T00:00:20Z", **S.AUTH)
                 self.assertTrue(mv.admission.accepted, mv.admission)
                 d.poll(25)                                  # start -> the engine asks to release the hold
                 self.assertEqual([t["op"] for t in d.trace if t["direction"] == "to_backend"][-1], "release_hold")
@@ -300,12 +300,12 @@ class TestTerminationSemantics(unittest.TestCase):
         with self.subTest(case="a refused STOP ends FAILED(BACKEND_REJECTED_DISPATCH)"):
             e, co, pub, sink, sim, d = build({"joints": {J1: joint_script(
                 termination={"answer": "refuse", "reason": "NOT_NOW"})}})
-            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
             self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
 
         with self.subTest(case="a STOP with nothing running is confirmed only by a bound confirmation"):
             e, co, pub, sink, sim, d = build({"joints": {J1: joint_script(termination={"answer": "accept", "confirm": {"after_ms": 10}})}})
-            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
             self.assertTrue(stop.admission.accepted, stop.admission)
             d.poll(19)
             self.assertEqual(view(e, stop.command_id)[0], "RUNNING")

@@ -28,7 +28,7 @@ class TestLifecycleConformance(unittest.TestCase):
             with self.subTest(frm=a, to=b):
                 e = S.engine()
                 S.ready(e)
-                r = e.submit(S.pos_cmd(), 1)
+                r = e.submit(S.pos_cmd(), 1, **S.AUTH)
                 c = e._commands[r.command_id]
                 c.state = a   # put the record into the state under test (the only way to reach CANCELLED and FAILED in this pull request)
                 before = (c.state, c.reason_code, c.phase, len(c.transitions))
@@ -73,7 +73,7 @@ class TestLifecycleConformance(unittest.TestCase):
         """Acceptance does not imply RUNNING: RUNNING only on the backend start confirmation."""
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(0.5), 1, "2026-11-08T00:00:01Z")
+        r = e.submit(S.pos_cmd(0.5), 1, "2026-11-08T00:00:01Z", **S.AUTH)
         self.assertTrue(r.admission.accepted)
         cid = r.command_id
         c = e.command(cid)
@@ -107,7 +107,7 @@ class TestLifecycleConformance(unittest.TestCase):
         for jid, cid in (("joint-1", a), ("joint-c", b), ("joint-p", c)):
             js = e.joint_state(jid, 4)
             self.assertEqual((js["control_state"], js["active_command_id"]), ("ACTIVE", cid))
-        busy = e.submit(S.vel_cmd(0.2, "joint-1", client_request_id="r4"), 5)
+        busy = e.submit(S.vel_cmd(0.2, "joint-1", client_request_id="r4"), 5, **S.AUTH)
         self.assertEqual((busy.admission.accepted, busy.admission.code, busy.admission.step),
                          (False, "TARGET_BUSY", 11))
         self.assertEqual(busy.admission.conflict["command_id"], a)
@@ -145,7 +145,7 @@ class TestLifecycleConformance(unittest.TestCase):
         # samples before the confirmed start are not evidence
         e = S.engine()
         S.ready(e, pos=0.5)
-        r = e.submit(S.pos_cmd(0.5), 10)
+        r = e.submit(S.pos_cmd(0.5), 10, **S.AUTH)
         e.feedback("joint-1", S.sample(0.5), 20)
         e.feedback("joint-1", S.sample(0.5), 200)
         self.assertEqual(e.command(r.command_id)["state"], "ACCEPTED")
@@ -180,7 +180,7 @@ class TestLifecycleConformance(unittest.TestCase):
         """SET_VELOCITY with duration completes at expiry; without duration it remains active."""
         e = S.engine_optional_feedback()
         S.ready(e)
-        r = e.submit(S.vel_cmd(0.1, duration=1000), 10, "2026-11-08T00:00:00Z")
+        r = e.submit(S.vel_cmd(0.1, duration=1000), 10, "2026-11-08T00:00:00Z", **S.AUTH)
         cid = r.command_id
         e.execution_started(cid, e.command(cid)["backend_reference"], 500)   # confirmed start at 500
         e.tick(1010, "2030-01-01T00:00:00Z")    # 1000 ms after acceptance: not complete (the clock runs from the start)
@@ -202,7 +202,7 @@ class TestLifecycleConformance(unittest.TestCase):
         """Effective default deadline and timeout come from configuration and are recorded in the command record."""
         e = S.engine(S.config(default_deadline_ms=1234, default_execution_timeout_ms=4321))
         S.ready(e)
-        r = e.submit(S.pos_cmd(0.5, client_request_id="a"), 1, "2026-11-08T00:00:00Z")
+        r = e.submit(S.pos_cmd(0.5, client_request_id="a"), 1, "2026-11-08T00:00:00Z", **S.AUTH)
         c = e.command(r.command_id)
         self.assertEqual((c["deadline_ms"], c["execution_timeout_ms"]), (1234, 4321))
         self.assertEqual((c["config_version"], c["config_digest"]), ("1", "digest-1"))
@@ -212,7 +212,7 @@ class TestLifecycleConformance(unittest.TestCase):
         # a command value replaces the default, both in the record and in the dispatch request
         e2 = S.engine(S.config(default_deadline_ms=1234, default_execution_timeout_ms=4321))
         S.ready(e2)
-        r2 = e2.submit(S.pos_cmd(0.5, deadline_ms=3000, execution_timeout_ms=2000), 1)
+        r2 = e2.submit(S.pos_cmd(0.5, deadline_ms=3000, execution_timeout_ms=2000), 1, **S.AUTH)
         c2 = e2.command(r2.command_id)
         self.assertEqual((c2["deadline_ms"], c2["execution_timeout_ms"]), (3000, 2000))
         self.assertEqual((r2.requests[0]["deadline_ms"], r2.requests[0]["execution_timeout_ms"]), (3000, 2000))
@@ -253,17 +253,17 @@ class TestLifecycleConformance(unittest.TestCase):
         """SET_POSITION is absolute, SET_VELOCITY is signed, and a zero velocity is neither STOP nor HOLD."""
         e = S.engine()
         S.ready(e, pos=1.0)    # the joint is at 1.0 rad
-        r = e.submit(S.pos_cmd(0.5), 1)
+        r = e.submit(S.pos_cmd(0.5), 1, **S.AUTH)
         d = r.requests[0]
         self.assertEqual((d["operation"], d["parameters"]), ("SET_POSITION", {"target_position": 0.5, "unit": "rad"}))
         e.execution_started(r.command_id, d["backend_reference"], 2)    # absolute: not an offset from 1.0
         e2 = S.engine()
         S.ready(e2)
-        neg = e2.submit(S.vel_cmd(-0.3), 1)
+        neg = e2.submit(S.vel_cmd(-0.3), 1, **S.AUTH)
         self.assertEqual(neg.requests[0]["parameters"]["target_velocity"], -0.3)
         e3 = S.engine()
         S.ready(e3)
-        z = e3.submit(S.vel_cmd(0.0), 1)
+        z = e3.submit(S.vel_cmd(0.0), 1, **S.AUTH)
         self.assertTrue(z.admission.accepted)
         self.assertEqual([q["op"] for q in z.requests], ["dispatch"])
         self.assertEqual((z.requests[0]["operation"], z.requests[0]["parameters"]["target_velocity"]), ("SET_VELOCITY", 0.0))
