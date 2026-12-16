@@ -20,7 +20,9 @@ through the port of `kritva_motion.backend`:
   `backend_fault(BACKEND_COMMUNICATION_LOSS)` and the engine's existing consequences.
 
 Every engine Result is handed to the coordinator (history and events). No clock, no thread, no I/O. The `trace`
-holds what crossed the backend boundary, in order, for the tests. Software evidence only.
+holds what crossed the backend boundary, in order, for the tests. `log` and `trace` are bounded: each keeps at most
+`buffer_limit` entries (default `DEFAULT_BUFFER_LIMIT`), the oldest go first, and `log_dropped` and `trace_dropped`
+count what was dropped, so a long run cannot grow them without limit. Software evidence only.
 """
 import copy
 from collections import deque
@@ -30,6 +32,7 @@ from kritva_motion.backend import (DispatchAnswer, TerminationAnswer, is_backend
 from kritva_motion.lifecycle import model as m
 
 OPERATION_MODE = {"SET_POSITION": "position", "SET_VELOCITY": "velocity"}
+DEFAULT_BUFFER_LIMIT = 10000      # entries kept in each of Driver.log and Driver.trace
 
 
 class DriverError(ValueError):
@@ -37,7 +40,9 @@ class DriverError(ValueError):
 
 
 class Driver:
-    def __init__(self, engine, coordinator, backend):
+    def __init__(self, engine, coordinator, backend, buffer_limit=DEFAULT_BUFFER_LIMIT):
+        if isinstance(buffer_limit, bool) or not isinstance(buffer_limit, int) or buffer_limit < 1:
+            raise ValueError("buffer_limit must be a positive integer")
         if not is_backend(backend):
             raise DriverError("the backend does not implement the port")
         problems = validate_declaration(backend.describe_capabilities())
@@ -47,8 +52,11 @@ class Driver:
         self._refs = {}            # backend_reference -> command_id, from the requests that were issued
         self._advisory = set()     # references of stops the driver sent for no command (interpretation I-29)
         self._inflight = set()     # command ids whose dispatch or hold the backend accepted
-        self.log = []              # inputs the driver ignored or could not apply, with the reason
-        self.trace = []            # what crossed the backend boundary, in order
+        self.buffer_limit = buffer_limit
+        self.log = []              # inputs the driver ignored or could not apply, with the reason (newest buffer_limit)
+        self.trace = []            # what crossed the backend boundary, in order (newest buffer_limit)
+        self.log_dropped = 0       # oldest log entries dropped to keep the bound
+        self.trace_dropped = 0     # oldest trace entries dropped to keep the bound
         self._sync_description()
 
     # ------------------------------------------------------------------ public
@@ -104,20 +112,39 @@ class Driver:
 
     # ------------------------------------------------------------------ internals
 
+    def _bounded_append(self, buf, entry):
+        """Append to a bounded buffer (log or trace); returns how many of its oldest entries were dropped."""
+        buf.append(entry)
+        extra = len(buf) - self.buffer_limit
+        if extra > 0:
+            del buf[:extra]
+            return extra
+        return 0
+
+    def _note(self, entry):
+        self.log_dropped += self._bounded_append(self.log, entry)
+
+    def _record(self, entry):
+        self.trace_dropped += self._bounded_append(self.trace, entry)
+
     def _ignored(self, kind, reference, reason, now_ms):
-        self.log.append({"input": kind, "backend_reference": reference, "reason": reason, "monotonic_ms": now_ms})
+        self._note({"input": kind, "backend_reference": reference, "reason": reason, "monotonic_ms": now_ms})
 
     def _sync_description(self):
         try:
             self._engine.update_backend_description(self._backend.describe_capabilities())
         except Exception as exc:
-            self.log.append({"input": "describe_capabilities", "backend_reference": None,
-                             "reason": type(exc).__name__, "monotonic_ms": None})
+            self._note({"input": "describe_capabilities", "backend_reference": None,
+                        "reason": type(exc).__name__, "monotonic_ms": None})
 
     def _declaration(self):
+        """The backend's current declaration, or None when it cannot be read. The failure is logged, never silent;
+        the request being checked is then refused as undeclared ("declaration")."""
         try:
             return self._backend.describe_capabilities()
-        except Exception:
+        except Exception as exc:
+            self._note({"input": "describe_capabilities", "backend_reference": None,
+                        "reason": f"capability check: {type(exc).__name__}", "monotonic_ms": None})
             return None
 
     def _run(self, results, now_ms, utc, observed=False):
@@ -187,8 +214,8 @@ class Driver:
             self._ignored("advisory_stop", ref, f"capability not declared: {missing}", now_ms)
             return []
         self._advisory.add(ref)
-        self.trace.append({"at_ms": now_ms, "direction": "to_backend", "op": "request_termination", "command_id": None,
-                           "backend_reference": ref})
+        self._record({"at_ms": now_ms, "direction": "to_backend", "op": "request_termination", "command_id": None,
+                      "backend_reference": ref})
         try:
             ans = self._backend.request_termination(ref, req["cause"], now_ms, target=copy.deepcopy(req["target"]))
         except Exception as exc:
@@ -211,8 +238,8 @@ class Driver:
             if op == "release_hold":
                 return [self._engine.hold_release_failed(cid, ref, now_ms, utc)]
             return [self._engine.termination_refused(cid, ref, now_ms, utc)]
-        self.trace.append({"at_ms": now_ms, "direction": "to_backend", "op": op, "command_id": cid,
-                           "backend_reference": ref})
+        self._record({"at_ms": now_ms, "direction": "to_backend", "op": op, "command_id": cid,
+                      "backend_reference": ref})
         target = req.get("target", {}).get("id")
         try:
             if op == "dispatch":
@@ -250,8 +277,8 @@ class Driver:
                           "malformed report: " + "; ".join(str(p) for p in problems), now_ms)
             return None
         k, e = report.kind, self._engine
-        self.trace.append({"at_ms": now_ms, "direction": "from_backend", "kind": k,
-                           "backend_reference": report.backend_reference, "simulated": report.simulated})
+        self._record({"at_ms": now_ms, "direction": "from_backend", "kind": k,
+                      "backend_reference": report.backend_reference, "simulated": report.simulated})
         if k == "feedback":
             return e.feedback(report.joint_id, copy.deepcopy(report.record), now_ms, utc)
         if k == "health":

@@ -141,7 +141,7 @@ def run(ops, sink_modes, check):
     model = {}                               # (client, req) -> {"content", "decision", "expires"}
     frozen = {}                              # command id -> (version, digest)
     prev_hist = []
-    w.reg.activate(cfg("v0", "same"), 0)
+    w.reg.activate(cfg("v0", "same"), 0, permission_granted=True)
     w.versions.append("v0")
     for op in ops:
         n_before = len(w.raw.commands())
@@ -185,7 +185,7 @@ def run(ops, sink_modes, check):
             if live is not None and w.t >= live["expires"]:
                 live = None
             hist_n, cmd_n = len(w.hist.read()), len(w.raw.commands())
-            res = w.co.submit(client, cmd, w.t, f"u{w.t}", defer_dispatch=defer)
+            res = w.co.submit(client, cmd, w.t, f"u{w.t}", defer_dispatch=defer, **S.AUTH)
             w.trace.append(sig(res))
             check_submit(w, model, key, live, cmd, res, hist_n, cmd_n, check)
         w.trace.append(("state", copy.deepcopy(w.raw.commands())))

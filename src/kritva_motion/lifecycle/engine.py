@@ -94,8 +94,8 @@ class _Command:
     timeout_fired: bool = False
     transitions: list = field(default_factory=list)
     envelope: Any = None                       # CLEAR_FAULT: the admitted command, to re-evaluate it at application (I-33)
-    identity: str = "VALID"
-    permission_granted: bool = True
+    identity: str = "MISSING"
+    permission_granted: bool = False
     human_attested: bool = False
     fault_mark: int = 0                        # CLEAR_FAULT: the fault counter when it was accepted
     detail: Optional[str] = None               # why a dispatch was rejected (KOS-MOTION-004: backend reason or the undeclared capability)
@@ -342,7 +342,7 @@ class LifecycleEngine:
             feedback_received_monotonic_ms=recv, reference_time_ms=now_ms,
             human_operator_attested=human_operator_attested)
 
-    def submit(self, command, now_ms, utc=None, identity="VALID", permission_granted=True,
+    def submit(self, command, now_ms, utc=None, identity="MISSING", permission_granted=False,
                human_operator_attested=False, defer_dispatch=False, idempotency=None):
         """Admit one command. An accepted SET_POSITION or SET_VELOCITY becomes ACCEPTED with phase
         DISPATCH_PENDING and a dispatch request is returned; it stays ACCEPTED until the backend

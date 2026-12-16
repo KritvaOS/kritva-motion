@@ -39,19 +39,19 @@ def build():
 
 def scenario(e, reg, co):
     """Two configuration versions, a completed move, a cancelled move, a fault and a rejection."""
-    assert reg.activate(cfg("1", settling_duration_ms=100), 0)["outcome"] == "ACTIVATED"
+    assert reg.activate(cfg("1", settling_duration_ms=100), 0, permission_granted=True)["outcome"] == "ACTIVATED"
     co.observe(e.status_report("joint-1", "IDLE", 0, 0, "u0"))
     co.observe(e.feedback("joint-1", S.sample(0.0), 0, "u0"))
     co.observe(e.status_report("joint-p", "IDLE", 0, 0, "u0"))
     co.observe(e.feedback("joint-p", S.sample(0.0), 0, "u0"))
-    c1 = co.submit(A, S.pos_cmd(0.5), 10, "u10").command_id
+    c1 = co.submit(A, S.pos_cmd(0.5), 10, "u10", **S.AUTH).command_id
     co.observe(e.execution_started(c1, "ref-" + c1, 20, "u20"))
-    assert reg.activate(cfg("2", settling_duration_ms=300), 25)["outcome"] == "ACTIVATED"   # applies to later commands only
+    assert reg.activate(cfg("2", settling_duration_ms=300), 25, permission_granted=True)["outcome"] == "ACTIVATED"   # applies to later commands only
     co.observe(e.feedback("joint-1", S.sample(0.5), 30, "u30"))
     co.observe(e.feedback("joint-1", S.sample(0.5), 130, "u130"))                              # version 1 command completes
-    co.submit(A, S.pos_cmd(5.0, client_request_id="bad"), 140, "u140")                          # rejected
+    co.submit(A, S.pos_cmd(5.0, client_request_id="bad"), 140, "u140", **S.AUTH)                          # rejected
     co.observe(e.feedback("joint-p", S.sample(0.0), 150, "u150"))
-    c2 = co.submit(B, S.pos_cmd(0.2, "joint-p", unit="m"), 150, "u150").command_id
+    c2 = co.submit(B, S.pos_cmd(0.2, "joint-p", unit="m"), 150, "u150", **S.AUTH).command_id
     co.observe(e.execution_started(c2, "ref-" + c2, 151, "u151"))
     co.observe(e.terminate(c2, "CANCEL_REQUESTED", 160, "u160"))
     co.observe(e.termination_request_accepted(c2, "ref-" + c2, 161, "u161"))

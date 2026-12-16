@@ -14,7 +14,7 @@ ENGINE_DIR = Path(__file__).resolve().parents[2] / "src" / "kritva_motion" / "li
 class TestAdmissionReuse(unittest.TestCase):
     def test_unknown_joint_state_is_rejected_without_a_command(self):
         e = S.engine()
-        r = e.submit(S.pos_cmd(), 0)
+        r = e.submit(S.pos_cmd(), 0, **S.AUTH)
         self.assertFalse(r.admission.accepted)
         self.assertEqual(r.admission.code, "TARGET_STATE_UNKNOWN")
         self.assertIsNone(r.command_id)
@@ -24,9 +24,9 @@ class TestAdmissionReuse(unittest.TestCase):
     def test_second_command_on_busy_joint_is_rejected(self):
         e = S.engine()
         S.ready(e)
-        first = e.submit(S.pos_cmd(0.5), 1)
+        first = e.submit(S.pos_cmd(0.5), 1, **S.AUTH)
         self.assertTrue(first.admission.accepted)
-        second = e.submit(S.pos_cmd(0.6), 2)
+        second = e.submit(S.pos_cmd(0.6), 2, **S.AUTH)
         self.assertEqual(second.admission.code, "TARGET_BUSY")
         self.assertEqual(second.admission.conflict["command_id"], first.command_id)
         self.assertEqual(len(e.commands()), 1)
@@ -34,7 +34,7 @@ class TestAdmissionReuse(unittest.TestCase):
     def test_accepted_command_shape(self):
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(0.5), 1, utc="2026-11-08T00:00:01Z")
+        r = e.submit(S.pos_cmd(0.5), 1, utc="2026-11-08T00:00:01Z", **S.AUTH)
         c = e.command(r.command_id)
         self.assertEqual((c["state"], c["phase"], c["reason_code"]), ("ACCEPTED", "DISPATCH_PENDING", None))
         self.assertEqual(len(r.requests), 1)
@@ -49,7 +49,7 @@ class TestAdmissionReuse(unittest.TestCase):
         cfg = S.config(default_deadline_ms=700, default_execution_timeout_ms=900)
         e = S.engine(cfg)
         S.ready(e)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         c = e.command(r.command_id)
         self.assertEqual((c["deadline_ms"], c["execution_timeout_ms"]), (700, 900))
 
@@ -83,7 +83,7 @@ class TestEveryOperationIsImplemented(unittest.TestCase):
         e = S.engine()
         S.ready(e)
         before = (e.commands(), e.joint_state("joint-1", 1), list(e.ignored_log))
-        r = e.submit(S.env("CLEAR_FAULT", "joint-1"), 1)
+        r = e.submit(S.env("CLEAR_FAULT", "joint-1"), 1, **S.AUTH)
         self.assertEqual((r.admission.accepted, r.admission.code, r.command_id), (False, "FAULT_NOT_FOUND", None))
         self.assertEqual(before, (e.commands(), e.joint_state("joint-1", 1), list(e.ignored_log)))
 
@@ -101,7 +101,7 @@ class TestPhasesAndStart(unittest.TestCase):
     def test_start_inputs_that_are_ignored(self):
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         cid, ref = r.command_id, e.command(r.command_id)["backend_reference"]
         self.assertEqual(e.execution_started("nope", ref, 2).ignored[0]["reason"], "unknown_command")
         self.assertEqual(e.execution_started(cid, "wrong", 2).ignored[0]["reason"], "reference_mismatch")
@@ -113,7 +113,7 @@ class TestPhasesAndStart(unittest.TestCase):
     def test_state_changes_emit_events(self):
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         kinds = [ev["event_type"] if "event_type" in ev else ev.get("type") for ev in r.events]
         self.assertTrue(r.events)
         self.assertEqual(len(kinds), len(r.events))
@@ -129,7 +129,7 @@ class TestCompletion(unittest.TestCase):
     def test_samples_before_start_do_not_count(self):
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(0.5), 1)
+        r = e.submit(S.pos_cmd(0.5), 1, **S.AUTH)
         for t in range(1, 6):
             e.feedback("joint-1", S.sample(0.5), t * 50)
         self.assertEqual(e.command(r.command_id)["state"], "ACCEPTED")
@@ -202,7 +202,7 @@ class TestDeterminismAndPurity(unittest.TestCase):
         e = S.engine(S.config(settling_duration_ms=50, position_tolerance=0.01))
         out = []
         S.ready(e)
-        r = e.submit(S.pos_cmd(0.5), 1, utc="u1")
+        r = e.submit(S.pos_cmd(0.5), 1, utc="u1", **S.AUTH)
         out.append(r)
         out.append(e.execution_started(r.command_id, "ref-" + r.command_id, 2, "u2"))
         for t in (10, 40, 70):
@@ -216,7 +216,7 @@ class TestDeterminismAndPurity(unittest.TestCase):
     def test_results_are_copies(self):
         e = S.engine()
         S.ready(e)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         e.command(r.command_id)["state"] = "FAILED"
         r.requests[0]["parameters"]["target_position"] = 99
         self.assertEqual(e.command(r.command_id)["state"], "ACCEPTED")

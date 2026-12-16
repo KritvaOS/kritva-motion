@@ -14,10 +14,11 @@ import runtime_support as T  # noqa: E402
 from runtime_support import A, J1, JP, S, build, joint_script, kinds, view  # noqa: E402
 from kritva_motion.backend import DispatchAnswer, Report  # noqa: E402
 from kritva_motion.runtime import Driver, DriverError  # noqa: E402
+from kritva_motion.runtime.driver import DEFAULT_BUFFER_LIMIT  # noqa: E402
 
 
 def submit(d, cmd, t=10, **kw):
-    r = d.submit(A, cmd, t, f"2026-11-15T00:00:{t:02d}Z", **kw)
+    r = d.submit(A, cmd, t, f"2026-11-15T00:00:{t:02d}Z", **{**S.AUTH, **kw})
     assert r.admission.accepted, r.admission
     return r.command_id
 
@@ -65,7 +66,7 @@ class TestCapabilityCheckBeforeDispatch(unittest.TestCase):
         first = submit(d, S.vel_cmd(0.1), 10)
         second = d.submit(A, S.vel_cmd(0.1, jid=JP, unit="m/s", client_request_id="req-2") if False else
                           S.env("SET_VELOCITY", JP, parameters={"target_velocity": 0.05, "unit": "m/s"}, client_request_id="req-2"),
-                          11, "2026-11-15T00:00:11Z")
+                          11, "2026-11-15T00:00:11Z", **S.AUTH)
         self.assertTrue(second.admission.accepted, second.admission)
         self.assertEqual(view(e, first)[0], "ACCEPTED")
         self.assertEqual(view(e, second.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
@@ -91,7 +92,7 @@ class TestCapabilityCheckBeforeDispatch(unittest.TestCase):
         d = Driver(e, co, drift)
         drift._calls = 0
         # the STOP is admitted from the first declaration read, and refused at the second (declaration changed)
-        stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+        stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
         self.assertTrue(stop.admission.accepted, stop.admission)
         self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
         self.assertNotIn("request_termination", drift.received)
@@ -186,7 +187,7 @@ class TestReportsDriveTheLifecycle(unittest.TestCase):
                 h = submit(d, S.hold_cmd(), 10)
                 d.poll(12)
                 self.assertEqual(e.joint_state(J1, 12)["control_state"], "HOLDING")
-                mv = d.submit(A, S.vel_cmd(0.1, client_request_id="req-2"), 20, "2026-11-15T00:00:20Z")
+                mv = d.submit(A, S.vel_cmd(0.1, client_request_id="req-2"), 20, "2026-11-15T00:00:20Z", **S.AUTH)
                 self.assertTrue(mv.admission.accepted, mv.admission)
                 d.poll(25)                                  # start -> the engine asks to release the hold
                 self.assertEqual([t["op"] for t in d.trace if t["direction"] == "to_backend"][-1], "release_hold")
@@ -299,12 +300,12 @@ class TestTerminationSemantics(unittest.TestCase):
         with self.subTest(case="a refused STOP ends FAILED(BACKEND_REJECTED_DISPATCH)"):
             e, co, pub, sink, sim, d = build({"joints": {J1: joint_script(
                 termination={"answer": "refuse", "reason": "NOT_NOW"})}})
-            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
             self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
 
         with self.subTest(case="a STOP with nothing running is confirmed only by a bound confirmation"):
             e, co, pub, sink, sim, d = build({"joints": {J1: joint_script(termination={"answer": "accept", "confirm": {"after_ms": 10}})}})
-            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z")
+            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
             self.assertTrue(stop.admission.accepted, stop.admission)
             d.poll(19)
             self.assertEqual(view(e, stop.command_id)[0], "RUNNING")
@@ -400,6 +401,77 @@ class TestAdvisoryStop(unittest.TestCase):
         self.assertNotIn("request_termination", drift.received)
         self.assertTrue(any(x["input"] == "advisory_stop" and "controlled_stop" in x["reason"] for x in d.log))
 
+
+
+def unreadable(declaration):
+    raise RuntimeError("declaration unavailable")
+
+
+class TestBoundedBuffers(unittest.TestCase):
+    """The driver log and trace are bounded (oldest entries dropped, counted), and a declaration that cannot be read
+    at the capability check is logged instead of being swallowed. Audit finding KCI-MOTION-08."""
+
+    def scenario(self, **kw):
+        """A run that fills both buffers: five commands that start and are cancelled (each puts four entries in the
+        trace), then polls on a backend whose declaration can no longer be read (each puts one entry in the log)."""
+        e, co, pub, sink, sim, _ = build()
+        drift = T.Drifting(sim, unreadable, good=10**6)
+        d = Driver(e, co, drift, **kw)
+        t = 10
+        for i in range(5):
+            cid = submit(d, S.vel_cmd(0.1, client_request_id=f"req-b{i}"), t)
+            d.poll(t + 6)
+            d.terminate(cid, "CANCEL_REQUESTED", t + 7)
+            d.poll(t + 40)
+            self.assertEqual(view(e, cid)[0], "CANCELLED")
+            t += 50
+        drift._good = 0
+        for step in range(10):
+            d.poll(t + step)
+        return d
+
+    def test_the_default_bound_keeps_a_normal_run_whole(self):
+        e, co, pub, sink, sim, d = build()
+        cid = submit(d, S.vel_cmd(0.1))
+        for t in (15, 20):
+            d.poll(t)
+        d.terminate(cid, "CANCEL_REQUESTED", 21)
+        d.poll(60)
+        self.assertEqual(d.buffer_limit, DEFAULT_BUFFER_LIMIT)
+        self.assertEqual((d.log_dropped, d.trace_dropped), (0, 0))
+        self.assertEqual([t["op"] for t in d.trace if t["direction"] == "to_backend"], ["dispatch", "request_termination"])
+
+    def test_a_small_bound_keeps_the_newest_entries_and_counts_the_rest(self):
+        full = self.scenario()
+        self.assertGreater(len(full.log), 5)
+        self.assertGreater(len(full.trace), 5)
+        self.assertEqual((full.log_dropped, full.trace_dropped), (0, 0))
+        small = self.scenario(buffer_limit=5)
+        self.assertEqual(small.log, full.log[-5:])
+        self.assertEqual(small.trace, full.trace[-5:])
+        self.assertEqual(small.log_dropped, len(full.log) - 5)
+        self.assertEqual(small.trace_dropped, len(full.trace) - 5)
+
+    def test_the_bound_must_be_a_positive_integer(self):
+        e, co, pub, sink, sim, _ = build()
+        for bad in (0, -1, 1.5, True, None, "10"):
+            with self.subTest(buffer_limit=bad), self.assertRaises(ValueError):
+                Driver(e, co, sim, buffer_limit=bad)
+        self.assertEqual(Driver(e, co, sim, buffer_limit=1).buffer_limit, 1)
+
+    def test_an_unreadable_declaration_at_the_capability_check_is_logged_and_nothing_is_sent(self):
+        e, co, pub, sink, sim, _ = build()
+        drift = T.Drifting(sim, unreadable, good=3)       # only the capability check of the dispatch fails to read
+        d = Driver(e, co, drift)
+        cid = submit(d, S.vel_cmd(0.1))
+        self.assertEqual(drift.received, [], "nothing reaches the backend without a declaration")
+        state, phase, reason = view(e, cid)
+        self.assertEqual((state, reason), ("FAILED", "BACKEND_REJECTED_DISPATCH"))
+        self.assertIn("declaration", e.command(cid)["detail"])
+        self.assertIn({"input": "describe_capabilities", "backend_reference": None,
+                       "reason": "capability check: RuntimeError", "monotonic_ms": None}, d.log)
+        self.assertTrue(any(x["input"] == "dispatch" and x["reason"] == "capability not declared: declaration"
+                            for x in d.log))
 
 class TestDriverProperties(unittest.TestCase):
     def run_once(self):

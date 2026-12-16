@@ -148,7 +148,7 @@ def run_stream(seed):
                    I.pos(f"r{i}", 0.2, jid) if kind == "pos" and jid == I.J1 else
                    I.S.hold_cmd(jid, client_request_id=f"r{i}") if kind == "hold" else
                    I.S.stop_cmd(jid, client_request_id=f"r{i}") if kind == "stop" else I.vel(f"r{i}", jid, unit))
-            r = d.submit(I.A, cmd, t, utc)
+            r = d.submit(I.A, cmd, t, utc, **T.S.AUTH)
             if r.admission.accepted and not r.admission.replay:
                 ids.append(r.command_id)
         elif ids:

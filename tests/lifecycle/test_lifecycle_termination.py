@@ -49,7 +49,7 @@ class TestTerminationConformance(unittest.TestCase):
         # one pass through every route a command can take in this pull request, checking after every input
         e = S.engine()
         S.ready(e, t=0)
-        r = e.submit(S.pos_cmd(0.5, execution_timeout_ms=300), 1)
+        r = e.submit(S.pos_cmd(0.5, execution_timeout_ms=300), 1, **S.AUTH)
         invariants(self, e)
         a = r.command_id
         self.assertEqual(e.command(a)["phase"], "DISPATCH_PENDING")
@@ -62,11 +62,11 @@ class TestTerminationConformance(unittest.TestCase):
         self.assertEqual((e.command(a)["state"], e.command(a)["phase"]), ("FAILED", "NONE"))
         # cancelled before dispatch, cancelled while pending, unconfirmed
         S.ready(e, t=305)
-        b = e.submit(S.vel_cmd(0.1), 305, defer_dispatch=True).command_id
+        b = e.submit(S.vel_cmd(0.1), 305, defer_dispatch=True, **S.AUTH).command_id
         self.assertEqual(e.command(b)["phase"], "NONE")
         e.terminate(b, "CANCEL_REQUESTED", 306); invariants(self, e)
         S.ready(e, t=307)
-        c = e.submit(S.vel_cmd(0.1), 307).command_id
+        c = e.submit(S.vel_cmd(0.1), 307, **S.AUTH).command_id
         e.terminate(c, "STOP_REQUESTED", 308); invariants(self, e)
         e.tick(308 + BOUND); invariants(self, e)
         self.assertEqual(e.command(c)["reason_code"], "TERMINATION_UNCONFIRMED")
@@ -82,7 +82,7 @@ class TestTerminationConformance(unittest.TestCase):
             with self.subTest(cause=cause):
                 e = S.engine()
                 S.ready(e, t=0)
-                cid = e.submit(S.pos_cmd(0.5), 1).command_id
+                cid = e.submit(S.pos_cmd(0.5), 1, **S.AUTH).command_id
                 self.assertEqual(e.command(cid)["phase"], "DISPATCH_PENDING")
                 res = e.terminate(cid, cause, 2)
                 c = e.command(cid)
@@ -113,7 +113,7 @@ class TestTerminationConformance(unittest.TestCase):
             with self.subTest(cause=cause):
                 e = S.engine()
                 S.ready(e, t=0)
-                sub = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True)
+                sub = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True, **S.AUTH)
                 cid = sub.command_id
                 self.assertEqual(sub.requests, [])                      # no dispatch was issued
                 self.assertEqual((e.command(cid)["state"], e.command(cid)["phase"]), ("ACCEPTED", "NONE"))
@@ -129,7 +129,7 @@ class TestTerminationConformance(unittest.TestCase):
         # once the dispatch was issued the command is not cancelled without confirmation
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True).command_id
+        cid = e.submit(S.pos_cmd(0.5), 1, defer_dispatch=True, **S.AUTH).command_id
         self.assertEqual(len(requests(e.dispatch(cid, 2), "dispatch")), 1)
         e.terminate(cid, "CANCEL_REQUESTED", 3)
         self.assertEqual((e.command(cid)["state"], e.command(cid)["phase"]), ("ACCEPTED", "TERMINATING"))
@@ -139,7 +139,7 @@ class TestTerminationConformance(unittest.TestCase):
         """Deadline expiry before start gives FAILED(DEADLINE_EXPIRED)."""
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, defer_dispatch=True).command_id
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, defer_dispatch=True, **S.AUTH).command_id
         e.tick(300)                                                     # 299 ms after acceptance
         self.assertEqual(e.command(cid)["state"], "ACCEPTED")
         res = e.tick(301)                                               # 300 ms after acceptance
@@ -157,7 +157,7 @@ class TestTerminationConformance(unittest.TestCase):
         # the effective default comes from configuration when the command gives none
         e3 = S.engine(S.config(default_deadline_ms=400))
         S.ready(e3, t=0)
-        d = e3.submit(S.pos_cmd(0.5), 1, defer_dispatch=True).command_id
+        d = e3.submit(S.pos_cmd(0.5), 1, defer_dispatch=True, **S.AUTH).command_id
         e3.tick(400)
         self.assertEqual(e3.command(d)["state"], "ACCEPTED")
         e3.tick(401)
@@ -225,7 +225,7 @@ class TestTerminationConformance(unittest.TestCase):
         self.assertEqual(e.command(cid)["reason_code"], "TERMINATION_UNCONFIRMED")
         self.assertEqual(e.joint_state("joint-1", 401 + BOUND + 5)["control_state"], "UNKNOWN")
         # a faulted joint admits no ordinary motion
-        self.assertFalse(e.submit(S.pos_cmd(0.5), 401 + BOUND + 6).admission.accepted)
+        self.assertFalse(e.submit(S.pos_cmd(0.5), 401 + BOUND + 6, **S.AUTH).admission.accepted)
 
     def test_CT_TMO_04(self):
         """Cancel with unconfirmed termination follows the same path."""
@@ -258,7 +258,7 @@ class TestTerminationConformance(unittest.TestCase):
         def run(utc_of):
             e = S.engine_optional_feedback()
             S.ready(e, t=0)
-            r = e.submit(S.vel_cmd(0.1, execution_timeout_ms=400, deadline_ms=700), 1, utc_of(1))
+            r = e.submit(S.vel_cmd(0.1, execution_timeout_ms=400, deadline_ms=700), 1, utc_of(1), **S.AUTH)
             cid = r.command_id
             e.execution_started(cid, "ref-" + cid, 2, utc_of(2))
             log = []
@@ -284,7 +284,7 @@ class TestTerminationConformance(unittest.TestCase):
         """Deadline expiry on a DISPATCH_PENDING command terminates it first, then FAILED(DEADLINE_EXPIRED)."""
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id   # dispatched, no start confirmation
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id   # dispatched, no start confirmation
         self.assertEqual(e.command(cid)["phase"], "DISPATCH_PENDING")
         res = e.tick(301)
         c = e.command(cid)
@@ -302,7 +302,7 @@ class TestTerminationConformance(unittest.TestCase):
         # without confirmation the same command ends FAILED(TERMINATION_UNCONFIRMED) and faults the joint
         e2 = S.engine()
         S.ready(e2, t=0)
-        d = e2.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id
+        d = e2.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
         e2.tick(301)
         e2.tick(301 + BOUND)
         self.assertEqual(e2.command(d)["reason_code"], "TERMINATION_UNCONFIRMED")
@@ -354,7 +354,7 @@ class TestTerminationConformance(unittest.TestCase):
         # and the same for a deadline that expires while a cancellation is outstanding
         e = S.engine()
         S.ready(e, t=0)
-        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1).command_id
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
         e.terminate(cid, "STOP_REQUESTED", 100)
         e.tick(301)
         e.termination_confirmed(cid, "ref-" + cid, 302)

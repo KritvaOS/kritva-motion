@@ -246,7 +246,7 @@ class TestConformance(unittest.TestCase):
     @staticmethod
     def _query_ok():
         q = ad.QueryContext(query_type="GET_JOINT_STATE", argument="joint-1", active_config=copy.deepcopy(CONFIG),
-                            commands={"cmd-1": {"visible": True}})
+                            commands={"cmd-1": {"visible": True}}, **base.AUTH)
         return ad.admit_query(q).allowed
 
     # ---- arbitration ---------------------------------------------------------------------

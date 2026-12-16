@@ -36,7 +36,7 @@ def fresh():
 
 def active(version="1", **over):
     e, reg = fresh()
-    assert reg.activate(cfg(version, **over), 0)["outcome"] == "ACTIVATED"
+    assert reg.activate(cfg(version, **over), 0, permission_granted=True)["outcome"] == "ACTIVATED"
     S.ready(e, t=0)
     return e, reg
 
@@ -46,19 +46,19 @@ class TestConfigurationConformance(unittest.TestCase):
     def test_CT_CFG_01(self):
         """No command is accepted until a configuration is validated and active (3.2)."""
         e, reg = fresh()
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         self.assertFalse(r.admission.accepted)
         self.assertEqual(r.admission.code, "CONFIG_NOT_ACTIVE")
         self.assertIsNone(r.command_id)
         bad = cfg("1")
         del bad["joints"]
-        rec = reg.activate(bad, 2)
+        rec = reg.activate(bad, 2, permission_granted=True)
         self.assertEqual((rec["outcome"], rec["refusal"]), ("REFUSED", "INVALID_CONFIGURATION"))
         self.assertIsNone(reg.active_version)
-        self.assertEqual(e.submit(S.pos_cmd(), 3).admission.code, "CONFIG_NOT_ACTIVE")
-        self.assertEqual(reg.activate(cfg("1"), 4)["outcome"], "ACTIVATED")
+        self.assertEqual(e.submit(S.pos_cmd(), 3, **S.AUTH).admission.code, "CONFIG_NOT_ACTIVE")
+        self.assertEqual(reg.activate(cfg("1"), 4, permission_granted=True)["outcome"], "ACTIVATED")
         S.ready(e, t=5)
-        self.assertTrue(e.submit(S.pos_cmd(), 6).admission.accepted)
+        self.assertTrue(e.submit(S.pos_cmd(), 6, **S.AUTH).admission.accepted)
 
     def test_CT_CFG_03(self):
         """An accepted command records the version and digest of the configuration active at admission (3.3)."""
@@ -66,7 +66,7 @@ class TestConfigurationConformance(unittest.TestCase):
         expect = config_digest(cfg("7"))
         self.assertEqual(reg.digest_of("7"), expect)
         self.assertEqual(len(expect), 64)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         c = e.command(r.command_id)
         self.assertEqual((c["config_version"], c["config_digest"]), ("7", expect))
         self.assertEqual(e.joint_state("joint-1", 1)["config_version"], "7")
@@ -77,9 +77,9 @@ class TestConfigurationConformance(unittest.TestCase):
         """An activation applies only to commands accepted after it; an earlier command keeps its version
         and its own parameters for its whole life (3.3, 3.4)."""
         e, reg = active("1", settling_duration_ms=100, termination_confirm_timeout_ms=1000)
-        r1 = e.submit(S.pos_cmd(target=0.5), 1)
+        r1 = e.submit(S.pos_cmd(target=0.5), 1, **S.AUTH)
         e.execution_started(r1.command_id, e.command(r1.command_id)["backend_reference"], 2)
-        rec = reg.activate(cfg("2", settling_duration_ms=5000, termination_confirm_timeout_ms=7000), 3)
+        rec = reg.activate(cfg("2", settling_duration_ms=5000, termination_confirm_timeout_ms=7000), 3, permission_granted=True)
         self.assertEqual(rec["outcome"], "ACTIVATED")
         self.assertEqual(e.command(r1.command_id)["config_version"], "1")
         # the earlier command settles by its own 100 ms window, not by version 2's 5000 ms
@@ -89,7 +89,7 @@ class TestConfigurationConformance(unittest.TestCase):
         # a later command is bound to version 2 and uses its parameters
         r2 = e.submit(S.pos_cmd(target=0.4, client_request_id="req-2") if False else
                       S.env("SET_POSITION", "joint-1", parameters={"target_position": 0.4, "unit": "rad"},
-                            client_request_id="req-2"), 130)
+                            client_request_id="req-2"), 130, **S.AUTH)
         self.assertTrue(r2.admission.accepted)
         self.assertEqual(e.command(r2.command_id)["config_version"], "2")
         self.assertEqual(e.command(r2.command_id)["config_digest"], reg.digest_of("2"))
@@ -102,18 +102,18 @@ class TestConfigurationConformance(unittest.TestCase):
 
     def test_earlier_command_keeps_its_termination_bound(self):
         e, reg = active("1", termination_confirm_timeout_ms=1000)
-        r1 = e.submit(S.pos_cmd(), 1)
+        r1 = e.submit(S.pos_cmd(), 1, **S.AUTH)
         e.execution_started(r1.command_id, e.command(r1.command_id)["backend_reference"], 2)
-        reg.activate(cfg("2", termination_confirm_timeout_ms=9000), 3)
+        reg.activate(cfg("2", termination_confirm_timeout_ms=9000), 3, permission_granted=True)
         e.terminate(r1.command_id, "CANCEL_REQUESTED", 4)
         self.assertEqual(e.command(r1.command_id)["termination"]["bound_ms"], 1000)
 
     def test_CT_CFG_05(self):
         """An update that is incompatible with an active command is refused with an explicit report (3.4)."""
         e, reg = active("1")
-        r1 = e.submit(S.pos_cmd(target=1.2), 1)
+        r1 = e.submit(S.pos_cmd(target=1.2), 1, **S.AUTH)
         e.execution_started(r1.command_id, e.command(r1.command_id)["backend_reference"], 2)
-        rec = reg.activate(cfg("2", position_max=1.0), 3)
+        rec = reg.activate(cfg("2", position_max=1.0), 3, permission_granted=True)
         self.assertEqual((rec["outcome"], rec["refusal"]), ("REFUSED", "INCOMPATIBLE_WITH_OPEN_COMMANDS"))
         self.assertEqual(rec["detail"], [{"command_id": r1.command_id, "joint_id": "joint-1",
                                           "reason": "POSITION_LIMIT_NARROWED"}])
@@ -126,12 +126,12 @@ class TestConfigurationConformance(unittest.TestCase):
         e.termination_request_accepted(r1.command_id, e.command(r1.command_id)["backend_reference"], 5)
         e.termination_confirmed(r1.command_id, e.command(r1.command_id)["backend_reference"], 6)
         self.assertEqual(e.command(r1.command_id)["state"], "CANCELLED")
-        self.assertEqual(reg.activate(cfg("2", position_max=1.0), 7)["outcome"], "ACTIVATED")
+        self.assertEqual(reg.activate(cfg("2", position_max=1.0), 7, permission_granted=True)["outcome"], "ACTIVATED")
 
     def test_CT_CFG_06(self):
         """Rollback is explicit, needs a granted authorization result and is traceable (3.4)."""
         e, reg = active("1")
-        reg.activate(cfg("2", position_max=1.4), 1)
+        reg.activate(cfg("2", position_max=1.4), 1, permission_granted=True)
         refused = reg.rollback("1", 2)
         self.assertEqual((refused["outcome"], refused["refusal"]), ("REFUSED", "NOT_AUTHORIZED"))
         self.assertEqual(reg.active_version, "2")
@@ -141,7 +141,7 @@ class TestConfigurationConformance(unittest.TestCase):
         self.assertEqual(reg.active_version, "1")
         self.assertEqual(e.active_configuration_version(), "1")
         self.assertEqual(done["digest"], reg.digest_of("1"))
-        r = e.submit(S.pos_cmd(), 5)
+        r = e.submit(S.pos_cmd(), 5, **S.AUTH)
         self.assertEqual(e.command(r.command_id)["config_version"], "1")
         log = reg.history()
         self.assertEqual([x["sequence"] for x in log], list(range(1, len(log) + 1)))
@@ -153,7 +153,7 @@ class TestConfigurationConformance(unittest.TestCase):
 class TestActivationNegativeCases(unittest.TestCase):
     def test_reused_version_is_refused_and_changes_nothing(self):
         e, reg = active("1")
-        self.assertEqual(reg.activate(cfg("1", position_max=1.0), 1)["refusal"], "VERSION_ALREADY_KNOWN")
+        self.assertEqual(reg.activate(cfg("1", position_max=1.0), 1, permission_granted=True)["refusal"], "VERSION_ALREADY_KNOWN")
         self.assertEqual(reg.digest_of("1"), config_digest(cfg("1")))
 
     def test_unknown_and_active_rollback_targets(self):
@@ -165,25 +165,25 @@ class TestActivationNegativeCases(unittest.TestCase):
         e, reg = active("1")
         bad = cfg("2")
         bad["joints"][0]["position_min"] = 5.0
-        rec = reg.activate(bad, 1)
+        rec = reg.activate(bad, 1, permission_granted=True)
         self.assertEqual(rec["refusal"], "INVALID_CONFIGURATION")
         self.assertTrue(rec["detail"])
         self.assertEqual(reg.active_version, "1")
 
     def test_removing_a_joint_or_a_mode_with_an_open_command_is_refused(self):
         e, reg = active("1")
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         e.execution_started(r.command_id, e.command(r.command_id)["backend_reference"], 2)
         no_mode = cfg("2", modes=["velocity"])
-        self.assertEqual(reg.activate(no_mode, 3)["detail"][0]["reason"], "MODE_DROPPED")
+        self.assertEqual(reg.activate(no_mode, 3, permission_granted=True)["detail"][0]["reason"], "MODE_DROPPED")
         no_joint = cfg("3")
         del no_joint["joints"][0]
-        self.assertEqual(reg.activate(no_joint, 4)["detail"][0]["reason"], "JOINT_REMOVED")
+        self.assertEqual(reg.activate(no_joint, 4, permission_granted=True)["detail"][0]["reason"], "JOINT_REMOVED")
         self.assertEqual(reg.active_version, "1")
 
     def test_history_is_append_only_and_returns_copies(self):
         e, reg = active("1")
-        reg.activate(cfg("2"), 1)
+        reg.activate(cfg("2"), 1, permission_granted=True)
         snap = reg.history()
         snap[0]["outcome"] = "TAMPERED"
         again = reg.history()
@@ -203,7 +203,7 @@ class TestEngineHook(unittest.TestCase):
         e = S.engine()
         self.assertEqual(e.active_configuration_version(), "1")
         S.ready(e)
-        r = e.submit(S.pos_cmd(), 1)
+        r = e.submit(S.pos_cmd(), 1, **S.AUTH)
         self.assertEqual(e.command(r.command_id)["config_digest"], "digest-1")
 
 
