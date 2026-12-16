@@ -9,6 +9,7 @@ Software evidence only, never physical or safety validation.
 import copy
 import json
 import sys
+import typing
 import unittest
 from pathlib import Path
 
@@ -20,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tests" / "lifecycle"))
 import lifecycle_support as S  # noqa: E402
 from kritva_motion.lifecycle import LifecycleEngine  # noqa: E402
 from kritva_motion.stores import (CommandHistory, ConfigurationRegistry, Coordinator, EventPublisher,  # noqa: E402
-                                  IdempotencyStore)
+                                  EventSink, IdempotencyStore)
 
 SCHEMA = json.loads((ROOT / "contract" / "motion-event.schema.json").read_text(encoding="utf-8"))
 VALIDATOR = jsonschema.Draft202012Validator(SCHEMA)
@@ -277,6 +278,11 @@ class TestPublisherNegativeCases(unittest.TestCase):
                        "datetime.now", "import subprocess"):
             self.assertNotIn(banned, text, banned)
         self.assertEqual(text.count("def deliver("), 1)        # only the abstract port declares it
+
+    def test_the_event_sink_port_is_a_typing_protocol(self):
+        # Regression: an ImportError fallback once let the port become a plain class and broke type checking (mypy).
+        self.assertIn(typing.Protocol, EventSink.__mro__)
+        self.assertTrue(getattr(EventSink, "_is_protocol", False))
 
 
 if __name__ == "__main__":
