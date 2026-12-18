@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `scripts/progress_report.py` updated to a byte-identical copy of the kritva-program template (kritva-program PR #314; audit finding KCI-X-10, Task: KOS-MOTION-008): the stale limit is the program's documented 60 days (D-165) instead of 14, and `progress_report.py --check` now fails (exit 1) instead of warning when `status/program_snapshot.json` is more than 60 days old or its `generated_at` cannot be read; `--write` still only warns. README updated; `progress-check` is a required check here (D-123). The snapshot is not refreshed here.
+
 - Proposed task KOS-MOTION-008 (maintenance fixes: bug, test and CI corrections after acceptance, one pull request each) in `planning/TASKS.md`, status NOT_STARTED until the owner registers and starts it (Tasks: None; task record proposal, no code). Fix pull requests that belong to no other open task cite it in their `Task:` footer, since every commit other than docs or chore needs a task.
 - Conflict-marker check in `commit-message-check` (issue 78; Tasks: none open, the owner assigns one): `scripts/check_conflict_markers.py` fails on a merge-conflict marker line (`<<<<<<<`, `>>>>>>>`, and `=======` inside a marked block) in the files a pull request adds or changes, and the workflow runs its unit test (`scripts/test_check_conflict_markers.py`) and then the checker on `git diff --name-only --diff-filter=AMR` from the merge base. `tests/commit_message_check/test_conflict_markers_pr57.py` rebuilds the change of pull request 57 (markers in `ACCEPTANCE_CRITERIA.md`, `planning/CHANGELOG.md` and `planning/TASKS.md`) in a throw-away repository and runs the workflow step on it: it fails and names the three files, and passes on the corrected change. Protected path `.github/`: owner review.
 
