@@ -10,7 +10,7 @@
 # Module      : Program Status Reporting
 # Layer       : Development Infrastructure
 #
-# Requirements: kritva-program decision D-120, README standard D-055 sections 2 and 7
+# Requirements: kritva-program decisions D-120 and D-165, README standard D-055 sections 2 and 7
 # API         : Command-line progress report generator and drift check
 #
 # Author      : KritvaOS
@@ -19,12 +19,15 @@
 """Render or check status/STATUS.md from status/program_snapshot.json.
 
   progress_report.py --write    regenerate status/STATUS.md
-  progress_report.py --check    exit 1 if status/STATUS.md differs from what the snapshot renders
+  progress_report.py --check    exit 1 if status/STATUS.md differs from what the snapshot renders, or if the
+                                snapshot is more than STALE_DAYS days old (or its age cannot be read)
 
 The snapshot is this repository's slice of the kritva-program consolidated status, copied in by
 kritva-program (tools/publish_repo_progress.py). This script does not read the program repository and
 makes no network call, so a change of program data never turns this check red by itself. A refresh is
-a deliberate pull request.
+a deliberate pull request, and one is due at least every STALE_DAYS days: --check fails on an older snapshot
+(--write only warns). STALE_DAYS is the program's documented age limit (D-165, age_warning_days in
+kritva-program v2/tracking/sources.json).
 
 The bar shows ACCEPTED weight only, as decided by kritva-program. Execution, evidence, acceptance and
 release readiness stay separate rows and are never merged into one figure (README standard section 7).
@@ -41,7 +44,7 @@ SNAPSHOT = Path("status/program_snapshot.json")
 REPORT = Path("status/STATUS.md")
 STATUS_JSON = Path("status/status.json")
 WIDTH = 20
-STALE_DAYS = 14
+STALE_DAYS = 60  # kritva-program D-165: age_warning_days in v2/tracking/sources.json
 SCHEMA_VERSION = 2
 MILESTONES = ["M0", "M1", "M2", "M3", "M4", "M5", "M7", "M8"]  # M6 (physical validation) is on HOLD
 REQUIRED = ["schema_version", "repo", "repository", "program", "foundation", "milestones", "baseline_tasks",
@@ -200,7 +203,8 @@ def age_warning(snap, now=None):
     except (KeyError, ValueError):
         return "snapshot generated_at is missing or not in YYYY-MM-DDTHH:MM:SSZ form"
     days = ((now or dt.datetime.now(dt.timezone.utc)) - got).days
-    return f"snapshot is {days} days old (program reports older than {STALE_DAYS} days are treated as stale); refresh it" if days > STALE_DAYS else None
+    return (f"snapshot is {days} days old (snapshots older than {STALE_DAYS} days are stale, kritva-program D-165); "
+            "refresh it" if days > STALE_DAYS else None)
 
 
 def main(argv=None):
@@ -224,9 +228,12 @@ def main(argv=None):
             print(f"FAIL {x}")
         return 1
     text = render(snap)
-    warn = age_warning(snap)
-    if warn:
-        print(f"WARN {warn}")
+    stale = age_warning(snap)
+    if stale and a.check:
+        print(f"FAIL {stale}")
+        return 1
+    if stale:
+        print(f"WARN {stale}")
     if a.write:
         (root / REPORT).write_text(text, encoding="utf-8")
         print(f"progress_report: wrote {REPORT}")
