@@ -1,5 +1,6 @@
 # commit-message-check.yml: GitHub Actions check that new commits carry no AI session trailers and that the
-# files a pull request adds or changes hold no merge-conflict markers.
+# files a pull request adds or changes hold no merge-conflict markers, and that every GitHub Action in .github is
+# pinned to a full commit SHA with a version comment.
 # Security control from kritva-program decision D-032 (follow-up).
 
 name: commit-message-check
@@ -15,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
       - name: Test the commit message checker
@@ -33,3 +34,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: git diff --name-only --diff-filter=AMR -z "origin/$BASE_REF...HEAD" | xargs -0 -r python3 scripts/check_conflict_markers.py
+      - name: Test the action-pin checker
+        run: python3 scripts/test_check_action_pins.py -v
+      - name: Check that every action is pinned to a commit SHA
+        run: python3 scripts/check_action_pins.py .github
