@@ -11,13 +11,13 @@ permissions:
 
 jobs:
   readme-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
-          python-version: "3.12"
+          python-version: "3.12.16"
       - name: Test the README checker
         run: python3 -m unittest discover -s tests/readme_check -v
       - name: Check README.md against the Kritva README standard
