@@ -178,7 +178,9 @@ def render(snap):
           "| Evidence | " + ("; ".join(snap["evidence_notes"]) if snap["evidence_notes"] else "no evidence gap recorded for this repository in the program's evidence health")
           + " | the program's CI run verification |",
           f"| Acceptance | {fmt(t['accepted'])} / {fmt(t['total'])} weight (bar above) | kritva-program approvals |",
-          f"| Release readiness | {p['release_state']} for the program; this progress figure is not readiness | program gates |", "",
+          f"| Release readiness | Program-level only: {p['release_state']}, evaluated {p.get('release_evaluated_at') or p['generated_at']} "
+          "(READY means no open program release gate and every baseline task credited). It is not this repository's or any deliverable's "
+          "readiness, and this progress figure is not readiness | program gates |", "",
           "Reported execution is not acceptance, and a bar is not release readiness. Refresh this file by running "
           "`tools/publish_repo_progress.py` in kritva-program and merging the resulting pull request here.", ""]
     return "\n".join(L)
