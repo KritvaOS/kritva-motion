@@ -1,6 +1,6 @@
 # Acceptance Criteria: kritva-motion
 
-Standard: kritva-program `v2/planning/ACCEPTANCE_STANDARD.md` (proposed; approval pending PD-005, PD-006). Criteria below are for tasks KOS-MOTION-001 (Motion command and state contract, section 3), KOS-MOTION-002 (Command validation, limit enforcement and fault-path tests, section 3A) and KOS-MOTION-003 (Motion lifecycle, termination and fault state machine, section 3B) and are proposed until the owner approves each task's acceptance. KOS-MOTION-001 (AC-001 to AC-005) was accepted by the owner on 2026-11-05; the record is `tasks/KOS-MOTION-001/REVIEW.md`. Section 3A (KOS-MOTION-002) is still proposed. Acceptance here is not weighting or credit, which the program decides centrally.
+Standard: the Kritva V2 acceptance standard, APPROVED (PD-005 and PD-006 by D-080) and controlling under Owner decision Q-OD-01 (2026-12-19); authoritative copy `common/acceptance/ACCEPTANCE_STANDARD.md` in `KritvaOS/kritva-standard`. Criteria below are for tasks KOS-MOTION-001 (Motion command and state contract, section 3), KOS-MOTION-002 (Command validation, limit enforcement and fault-path tests, section 3A) and KOS-MOTION-003 (Motion lifecycle, termination and fault state machine, section 3B) and are proposed until the owner approves each task's acceptance. KOS-MOTION-001 (AC-001 to AC-005) was accepted by the owner on 2026-11-05; the record is `tasks/KOS-MOTION-001/REVIEW.md`. Section 3A (KOS-MOTION-002) is still proposed. Acceptance here is not weighting or credit, which the program decides centrally.
 
 ## 1. Purpose and scope
 
