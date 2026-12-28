@@ -1,6 +1,6 @@
 """KCI-MOTION-05: contract/MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md agrees with the task records and the conformance plan.
 
-The annex (PROPOSED, not normative) maps every interpretation defined in the task records (a table row
+The annex (named by the contract's Authority line since DRAFT revision 7) maps every interpretation defined in the task records (a table row
 "| I-N |" or a paragraph "**I-N (interpretation ...).**" under tasks/) to the contract clauses it reads and to
 the conformance IDs that exercise it. An interpretation is identified by its number and its task, because
 I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
@@ -15,7 +15,8 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
 - an ID marked "(PROPOSED)" already exists in the plan or the manifest, or is proposed twice;
 - the coverage value and the conformance IDs disagree, or the gap list of section 5 is not exactly the rows
   whose coverage is None or Cited only;
-- a test named as "path::test_name" does not exist.
+- a test named as "path::test_name" does not exist;
+- the contract's Authority line does not name the annex, or does not withhold exactly the entries of section 4.
 
 Standard library only; offline. Software evidence only.
 """
@@ -26,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX = ROOT / "contract" / "MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md"
+CONTRACT = ROOT / "contract" / "MOTION_CONTRACT.md"
 PLAN = ROOT / "contract" / "CONFORMANCE_TEST_PLAN.md"
 MANIFEST = ROOT / "tests" / "manifest" / "conformance_manifest.json"
 TASKS = ROOT / "tasks"
@@ -200,6 +202,16 @@ class TestInterpretationAnnex(unittest.TestCase):
                 f = ROOT / path
                 self.assertTrue(f.is_file())
                 self.assertIn(f"def {name}(", f.read_text(encoding="utf-8"))
+
+    def test_the_contract_names_the_annex_and_withholds_the_open_conflicts(self):
+        authority = [x for x in CONTRACT.read_text(encoding="utf-8").splitlines() if x.startswith("Authority: ")]
+        self.assertEqual(len(authority), 1)
+        self.assertIn(f"]({ANNEX.name}) is part of this contract", authority[0])
+        m = re.search(r"until the Owner decides them: ([^.]*)\.", authority[0])
+        self.assertIsNotNone(m, "the sentence that withholds the open conflicts")
+        conflicts = [line.split("|")[2] for line in sections()[4] if re.match(r"^\| \d+ \|", line)]
+        self.assertTrue(conflicts)
+        self.assertEqual(set(REF.findall(m.group(1))), {n for cell in conflicts for n in REF.findall(cell)})
 
 
 if __name__ == "__main__":

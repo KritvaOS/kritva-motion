@@ -1,10 +1,10 @@
 # Motion Contract Annex A: interpretations mapped to conformance IDs
 
-Status: PROPOSED for Owner review (audit finding KCI-MOTION-05, kritva-motion issue 81). Not approved. Owner decision of 2026-12-22: "Prepare the Motion interpretation annex without changing approved clauses."
+Status: DRAFT, part of contract revision 7 (audit finding KCI-MOTION-05, kritva-motion issue 81). The Owner approves or rejects it by the review of the pull request that adds revision 7. Owner decision of 2026-12-22 for the preparation of this annex: "Prepare the Motion interpretation annex without changing approved clauses."
 
-Normative effect: none until the Owner approves this annex and a later contract revision names it. [MOTION_CONTRACT.md](MOTION_CONTRACT.md) says that it is "the sole normative source for the public command, state, event and backend interfaces"; that sentence is not changed here, so naming this annex in the contract is a separate contract change for the Owner to decide. Until then each interpretation keeps the standing its task record gives it: the implementation's reading where the contract is silent, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` and `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text.
+Normative effect: section 2 is normative through the Authority line of [MOTION_CONTRACT.md](MOTION_CONTRACT.md) (DRAFT revision 7) where the numbered clauses are silent, except the entries listed in section 4, which have no normative effect until the Owner decides them. An excepted entry keeps the standing its task record gives it: the implementation's reading, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` or `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text. The coverage notes, section 3 and sections 5 to 7 are information only.
 
-What this annex changes: no clause. It changes no text of `contract/MOTION_CONTRACT.md` (DRAFT revision 6), [ERROR_CODES.md](ERROR_CODES.md), [CONFORMANCE_TEST_PLAN.md](CONFORMANCE_TEST_PLAN.md), the schemas, the conformance manifest or the task records. It quotes each interpretation as its task record states it and adds no requirement.
+What this annex changes: no numbered clause of `contract/MOTION_CONTRACT.md`, no code in [ERROR_CODES.md](ERROR_CODES.md), and nothing in [CONFORMANCE_TEST_PLAN.md](CONFORMANCE_TEST_PLAN.md), the schemas, the conformance manifest or the task records. It quotes each interpretation as its task record states it and adds no requirement beyond those quotations.
 
 Precedence: where this annex and a contract clause appear to conflict, the contract clause governs. Every apparent conflict found while writing this annex is listed in section 4 for the Owner; none is resolved here.
 
