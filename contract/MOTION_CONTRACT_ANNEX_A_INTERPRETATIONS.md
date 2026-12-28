@@ -2,7 +2,7 @@
 
 Status: DRAFT, part of contract revision 7 (audit finding KCI-MOTION-05, kritva-motion issue 81). The Owner approves or rejects it by the review of the pull request that adds revision 7. Owner decision of 2026-12-22 for the preparation of this annex: "Prepare the Motion interpretation annex without changing approved clauses."
 
-Normative effect: section 2 is normative through the Authority line of [MOTION_CONTRACT.md](MOTION_CONTRACT.md) (DRAFT revision 7) where the numbered clauses are silent, except the entries listed in section 4, which have no normative effect until the Owner decides them. An excepted entry keeps the standing its task record gives it: the implementation's reading, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` or `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text. The coverage notes, section 3 and sections 5 to 7 are information only.
+Normative effect: section 2 is normative through the Authority line of [MOTION_CONTRACT.md](MOTION_CONTRACT.md) (DRAFT revision 7) where the numbered clauses are silent, except the deferred entries, which are not normative: the entries listed in section 4 (apparent conflicts), until the Owner decides them, and the entries of section 2 listed in section 5 (no conformance ID exercises them), until a contract revision settles their semantics and conformance coverage. Each deferred entry says so in its detail entry. A deferred entry keeps the standing its task record gives it: the implementation's reading, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` or `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text. The coverage notes, section 3 and sections 5 to 7 are information only.
 
 What this annex changes: no numbered clause of `contract/MOTION_CONTRACT.md`, no code in [ERROR_CODES.md](ERROR_CODES.md), and nothing in [CONFORMANCE_TEST_PLAN.md](CONFORMANCE_TEST_PLAN.md), the schemas, the conformance manifest or the task records. It quotes each interpretation as its task record states it and adds no requirement beyond those quotations.
 
@@ -88,6 +88,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 179:
 - Contract clauses interpreted: none (names only)
 - Conformance IDs: —
 - Coverage: None. Not a behaviour: it says that the engine's functions and inputs have implementation names and that semantics use only contract names and codes. No conformance ID applies and none is proposed.
+- Normative effect: none, deferred (section 5)
 
 ### I-2 (KOS-MOTION-003)
 
@@ -126,6 +127,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 182:
 - Contract clauses interpreted: 10.1, 10.3, 10.4, 12.2
 - Conformance IDs: —
 - Coverage: None. No conformance ID applies a supplied backend input and a timer expiry at the same clock reading. Tests that are not conformance IDs check both orders.
+- Normative effect: none, deferred (section 5)
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_timers.py::test_start_applied_before_a_tick_at_the_deadline_starts_the_command`; `tests/lifecycle/test_lifecycle_timers.py::test_tick_first_at_the_deadline_fails_the_command`
 - Proposed conformance ID: CT-TMO-12 (PROPOSED), see section 5
 
@@ -298,6 +300,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 196:
 - Contract clauses interpreted: 10.6, 12.2
 - Conformance IDs: —
 - Coverage: None. No conformance ID gives a command with an outstanding termination an elapsed `duration_ms` or in-tolerance settling feedback.
+- Normative effect: none, deferred (section 5)
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_timers.py::test_nothing_completes_a_command_with_an_outstanding_termination`
 - Proposed conformance ID: CT-CMP-04 (PROPOSED), see section 5
 
@@ -373,6 +376,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 202:
 - Contract clauses interpreted: 2.4, 6.2; ERROR_CODES section 2
 - Conformance IDs: CT-ARB-16
 - Coverage: Exercised. CT-ARB-16 checks the refusal of a STOP-owned attempt and that a refusal of another command's attempt is ignored. See section 4, conflict 2.
+- Normative effect: none, deferred (section 4)
 
 ### I-25 (KOS-MOTION-003)
 
@@ -483,6 +487,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 211:
 - Contract clauses interpreted: 13.4, 13.6
 - Conformance IDs: CT-FLT-10, CT-FLT-11, CT-FLT-22
 - Coverage: Exercised. These IDs check admission of `CLEAR_FAULT`, that exactly one fault is cleared, and the race with a new fault after acceptance. See section 4, conflict 1.
+- Normative effect: none, deferred (section 4)
 
 ### I-34 (KOS-MOTION-003)
 
@@ -495,6 +500,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 212:
 - Contract clauses interpreted: 13.6
 - Conformance IDs: CT-FLT-22
 - Coverage: Exercised. CT-FLT-22 accepts a `CLEAR_FAULT` with `defer_dispatch`, shows that a lapsed precondition leaves it pending (`precondition_not_met`) and applies it on a later `dispatch`. See section 4, conflict 1.
+- Normative effect: none, deferred (section 4)
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_a_deferred_clear_fault_whose_preconditions_lapse_stays_pending`
 
 ### I-35 (KOS-MOTION-003)
@@ -508,6 +514,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 213:
 - Contract clauses interpreted: 9.5, 13.4
 - Conformance IDs: —
 - Coverage: None. An open point: the behaviour is not modelled, so there is nothing to test. No ID is proposed until the Owner decides the contract question (section 4, conflict 4).
+- Normative effect: none, deferred (section 4 and section 5)
 
 ### I-36 (KOS-MOTION-003)
 
@@ -532,6 +539,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-005/STORES.md` line 127:
 - Contract clauses interpreted: 3.3, 3.4, 11.5
 - Conformance IDs: — (cited by CT-CFG-04)
 - Coverage: Cited only. The manifest note of CT-CFG-04 cites this interpretation, but the test checks the per-command binding of settling and of the termination bound, not the joint-level read of the active version. No test was found that exercises that read. No ID is proposed until the Owner decides section 4, conflict 3.
+- Normative effect: none, deferred (section 4 and section 5)
 
 ### I-37 (KOS-MOTION-005)
 
@@ -557,6 +565,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-005/STORES.md` line 113:
 - Contract clauses interpreted: 7.3, 7.4, 15.1, 15.2
 - Conformance IDs: CT-LC-05, CT-ID-04, CT-HIS-01
 - Coverage: Exercised. These IDs check that a replayed rejection adds no record and that history is append-only. See section 4, conflict 6.
+- Normative effect: none, deferred (section 4)
 - Other tests (not conformance IDs): `tests/stores/test_history.py::test_an_identical_replay_adds_no_record_and_one_marker`
 
 ### I-39 (KOS-MOTION-005)
@@ -591,6 +600,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-004/BACKEND.md` line 120:
 - Contract clauses interpreted: 17.3; ERROR_CODES section 2
 - Conformance IDs: CT-BE-02
 - Coverage: Exercised. CT-BE-02 checks that an undeclared operation is never sent and the command ends `FAILED(BACKEND_REJECTED_DISPATCH)` naming the capability. See section 4, conflict 5.
+- Normative effect: none, deferred (section 4)
 
 ### I-42 (KOS-MOTION-004)
 
@@ -601,6 +611,7 @@ Interpretation, quoted from `tasks/KOS-MOTION-004/BACKEND.md` line 121:
 - Contract clauses interpreted: 17.7
 - Conformance IDs: —
 - Coverage: None. No conformance ID checks the simulated marker. Tests that are not conformance IDs do.
+- Normative effect: none, deferred (section 5)
 - Other tests (not conformance IDs): `tests/backend/test_simulator.py::test_every_output_is_marked_simulated`; `tests/runtime/test_driver.py::test_the_simulated_marker_reaches_the_trace`
 - Proposed conformance ID: CT-BE-08 (PROPOSED), see section 5
 
@@ -670,7 +681,7 @@ In each case the contract clause governs. Nothing here changes the code, a test 
 
 ## 5. Gap list: interpretations no conformance ID exercises
 
-The rows below have coverage None or Cited only in sections 2 and 3. A proposed ID follows the plan's convention (`CT-<GROUP>-<next free number>`; the plan says IDs are stable and adds new ones in a revision). Each is labelled PROPOSED and is not in the plan or the manifest; adding one is a plan revision for the Owner to decide.
+The rows below have coverage None or Cited only in sections 2 and 3. Those of section 2 (I-1, I-4, I-18, I-35, I-42, and I-36 of KOS-MOTION-005) are deferred: they are not normative until a contract revision settles their semantics and conformance coverage. A proposed ID follows the plan's convention (`CT-<GROUP>-<next free number>`; the plan says IDs are stable and adds new ones in a revision). Each is labelled PROPOSED and is not in the plan or the manifest; adding one is a plan revision for the Owner to decide.
 
 | ID | Task | Coverage | Proposed conformance ID | Proposed test |
 |---|---|---|---|---|
@@ -694,5 +705,6 @@ Entries with coverage Partial name the uncovered part in their detail entry: I-2
 
 - Interpretation entries in the task records: 47 (numbers I-1 to I-46; I-36 twice). In the named range I-1 to I-44: 45. Outside it: 2.
 - Named range I-1 to I-44 (45): 38 are exercised by at least one existing conformance ID (Exercised 28, Partial 10); 1 is a superseded scoping statement that maps to the ID it scoped (I-8, CT-LC-05); 6 have no conformance ID that exercises them (None 5, Cited only 1).
+- Normative effect in the named range (45): 34 normative where the numbered clauses are silent, 11 deferred (7 listed in section 4, 6 in section 5, 2 of them in both: I-35, and I-36 of KOS-MOTION-005).
 - All entries, I-45 and I-46 included (47): 39 are exercised by at least one existing conformance ID (Exercised 29, Partial 10); 1 is a superseded scoping statement that maps to the ID it scoped (I-8, CT-LC-05); 7 have no conformance ID that exercises them (None 6, Cited only 1).
 - Distinct conformance IDs cited: 57. Proposed IDs: 4, all labelled PROPOSED.

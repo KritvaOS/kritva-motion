@@ -16,7 +16,8 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
 - the coverage value and the conformance IDs disagree, or the gap list of section 5 is not exactly the rows
   whose coverage is None or Cited only;
 - a test named as "path::test_name" does not exist;
-- the contract's Authority line does not name the annex, or does not withhold exactly the entries of section 4.
+- the contract's Authority line does not name the annex, or does not defer exactly the entries of section 4 and the
+  entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred.
 
 Standard library only; offline. Software evidence only.
 """
@@ -120,6 +121,32 @@ def manifest_status():
     return {e["id"]: e["status"] for e in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
 
 
+def entries_by_task(text):
+    """{(I-N, task)} for a list such as "I-1 and I-4 of KOS-MOTION-003; I-42 of KOS-MOTION-004"."""
+    out = set()
+    for group in text.split(";"):
+        task = re.search(r" of (KOS-MOTION-\d{3})$", group.strip())
+        if task is None:
+            raise AssertionError(f"no task named in: {group}")
+        out |= {(f"I-{n}", task.group(1)) for n in REF.findall(group)}
+    return out
+
+
+def conflict_entries():
+    """The entries of section 4: the second column holds "I-N[, I-N] (task)"."""
+    out = set()
+    for line in sections()[4]:
+        if re.match(r"^\| \d+ \|", line):
+            cell = line.split("|")[2]
+            out |= {(f"I-{n}", re.search(r"KOS-MOTION-\d{3}", cell).group(0)) for n in REF.findall(cell)}
+    return out
+
+
+def uncovered_entries():
+    """The entries of section 2 that no conformance ID exercises (section 5 lists them)."""
+    return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] in ("None", "Cited only")}
+
+
 class TestInterpretationAnnex(unittest.TestCase):
     def test_no_interpretation_is_defined_twice_in_one_task(self):
         self.assertEqual(definitions()[1], [])
@@ -203,15 +230,31 @@ class TestInterpretationAnnex(unittest.TestCase):
                 self.assertTrue(f.is_file())
                 self.assertIn(f"def {name}(", f.read_text(encoding="utf-8"))
 
-    def test_the_contract_names_the_annex_and_withholds_the_open_conflicts(self):
+    def test_the_contract_names_the_annex_and_defers_the_open_entries(self):
         authority = [x for x in CONTRACT.read_text(encoding="utf-8").splitlines() if x.startswith("Authority: ")]
         self.assertEqual(len(authority), 1)
         self.assertIn(f"]({ANNEX.name}) is part of this contract", authority[0])
-        m = re.search(r"until the Owner decides them: ([^.]*)\.", authority[0])
-        self.assertIsNotNone(m, "the sentence that withholds the open conflicts")
-        conflicts = [line.split("|")[2] for line in sections()[4] if re.match(r"^\| \d+ \|", line)]
-        self.assertTrue(conflicts)
-        self.assertEqual(set(REF.findall(m.group(1))), {n for cell in conflicts for n in REF.findall(cell)})
+        for reason, expected in ((r"\(annex section 4\)", conflict_entries()), (r"\(annex section 5\)", uncovered_entries())):
+            with self.subTest(reason=reason):
+                m = re.search(r"Deferred [^.:]*" + reason + r"[^.:]*: ([^.]*)\.", authority[0])
+                self.assertIsNotNone(m, "the sentence that defers these entries")
+                self.assertTrue(expected)
+                self.assertEqual(entries_by_task(m.group(1)), expected)
+
+    def test_exactly_the_deferred_entries_are_marked_deferred(self):
+        conflicts, uncovered = conflict_entries(), uncovered_entries()
+        expected = {}
+        for key in conflicts | uncovered:
+            where = [name for name, keys in (("section 4", conflicts), ("section 5", uncovered)) if key in keys]
+            expected[key] = [f"- Normative effect: none, deferred ({' and '.join(where)})"]
+        marked, cur = {}, None
+        for line in ANNEX.read_text(encoding="utf-8").splitlines():
+            m = DETAIL.match(line)
+            if m:
+                cur = (m.group(1), m.group(2))
+            elif line.startswith("- Normative effect: "):
+                marked.setdefault(cur, []).append(line)
+        self.assertEqual(marked, expected)
 
 
 if __name__ == "__main__":
