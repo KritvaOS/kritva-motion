@@ -6,6 +6,19 @@ name: pr-acceptance-gate
 on:
   pull_request:
 
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.rst'
+      - '**/*.adoc'
+      - '**/*.txt'
+      - 'README*'
+      - 'docs/**'
+      - 'doc/**'
+      - 'documentation/**'
+      - 'architecture/**'
+      - 'planning/**'
+      - 'audit/**'
+      - 'status/**'
 permissions:
   contents: read
   pull-requests: write
