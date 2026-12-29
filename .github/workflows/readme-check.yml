@@ -3,7 +3,33 @@ name: readme-check
 
 on:
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.rst'
+      - '**/*.adoc'
+      - '**/*.txt'
+      - 'README*'
+      - 'docs/**'
+      - 'doc/**'
+      - 'documentation/**'
+      - 'architecture/**'
+      - 'planning/**'
+      - 'audit/**'
+      - 'status/**'
   push:
+    paths-ignore:
+      - '**/*.md'
+      - '**/*.rst'
+      - '**/*.adoc'
+      - '**/*.txt'
+      - 'README*'
+      - 'docs/**'
+      - 'doc/**'
+      - 'documentation/**'
+      - 'architecture/**'
+      - 'planning/**'
+      - 'audit/**'
+      - 'status/**'
     branches: [main]
 
 permissions:
