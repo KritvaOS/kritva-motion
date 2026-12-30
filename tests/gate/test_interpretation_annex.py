@@ -132,6 +132,21 @@ def entries_by_task(text):
     return out
 
 
+def authority_line():
+    lines = [x for x in CONTRACT.read_text(encoding="utf-8").splitlines() if x.startswith("Authority: ")]
+    if len(lines) != 1:
+        raise AssertionError(f"expected one Authority line, found {len(lines)}")
+    return lines[0]
+
+
+def deferred_by_contract(authority, section):
+    """{(I-N, task)} that the Authority line defers for the given annex section (4 or 5)."""
+    m = re.search(rf"Deferred [^.:]*\(annex section {section}\)[^.:]*: ([^.]*)\.", authority)
+    if m is None:
+        raise AssertionError(f"the Authority line has no sentence that defers the entries of annex section {section}")
+    return entries_by_task(m.group(1))
+
+
 def conflict_entries():
     """The entries of section 4: the second column holds "I-N[, I-N] (task)"."""
     out = set()
@@ -231,15 +246,29 @@ class TestInterpretationAnnex(unittest.TestCase):
                 self.assertIn(f"def {name}(", f.read_text(encoding="utf-8"))
 
     def test_the_contract_names_the_annex_and_defers_the_open_entries(self):
-        authority = [x for x in CONTRACT.read_text(encoding="utf-8").splitlines() if x.startswith("Authority: ")]
-        self.assertEqual(len(authority), 1)
-        self.assertIn(f"]({ANNEX.name}) is part of this contract", authority[0])
-        for reason, expected in ((r"\(annex section 4\)", conflict_entries()), (r"\(annex section 5\)", uncovered_entries())):
-            with self.subTest(reason=reason):
-                m = re.search(r"Deferred [^.:]*" + reason + r"[^.:]*: ([^.]*)\.", authority[0])
-                self.assertIsNotNone(m, "the sentence that defers these entries")
+        authority = authority_line()
+        self.assertIn(f"]({ANNEX.name}) is part of this contract", authority)
+        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
+            with self.subTest(section=section):
                 self.assertTrue(expected)
-                self.assertEqual(entries_by_task(m.group(1)), expected)
+                self.assertEqual(deferred_by_contract(authority, section), expected)
+
+    def test_the_two_i36_entries_are_told_apart(self):
+        """I-36 is defined by two tasks; only the KOS-MOTION-005 one is deferred. Naming the other one must not match."""
+        tasks = {}
+        for ident, task in definitions()[0]:
+            tasks.setdefault(ident, set()).add(task)
+        self.assertEqual({i: t for i, t in tasks.items() if len(t) > 1}, {"I-36": {"KOS-MOTION-003", "KOS-MOTION-005"}})
+        authority = authority_line()
+        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
+            with self.subTest(section=section):
+                self.assertIn(("I-36", "KOS-MOTION-005"), expected)
+                self.assertNotIn(("I-36", "KOS-MOTION-003"), expected)
+                wrong = deferred_by_contract(authority.replace("of KOS-MOTION-005", "of KOS-MOTION-003"), section)
+                self.assertEqual({i for i, _ in wrong}, {i for i, _ in expected}, "the same numbers")
+                self.assertNotEqual(wrong, expected, "but not the same entries")
+        with self.assertRaises(AssertionError):
+            entries_by_task("I-36")
 
     def test_exactly_the_deferred_entries_are_marked_deferred(self):
         conflicts, uncovered = conflict_entries(), uncovered_entries()
