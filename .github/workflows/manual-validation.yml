@@ -23,6 +23,8 @@ name: Manual validation
 run-name: "Manual: ${{ inputs.validation }} @ ${{ inputs.commit || github.sha }}"
 
 on:
+  push:
+    branches: [none]
   workflow_dispatch:
     inputs:
       validation:

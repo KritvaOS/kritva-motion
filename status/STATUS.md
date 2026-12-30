@@ -60,3 +60,4 @@ Owner-approved V2 planning scope that is not in the baseline yet. Weights are es
 | Release readiness | Program-level only: NOT_READY, evaluated 2026-12-19T07:01:45Z (READY means no open program release gate and every baseline task credited). It is not this repository's or any deliverable's readiness, and this progress figure is not readiness | program gates |
 
 Reported execution is not acceptance, and a bar is not release readiness. Refresh this file by running `tools/publish_repo_progress.py` in kritva-program and merging the resulting pull request here.
+x
