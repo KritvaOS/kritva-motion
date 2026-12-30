@@ -36,11 +36,7 @@
     "secret-scan",
     "commit-message-check",
     "pr-acceptance-gate",
-    "unit-tests",
-    "readme-check",
-    "progress-check",
-    "integration-tests",
-    "regression-tests"
+    "Preflight (light)"
   ],
   "task_prefix": "KOS-MOTION",
   "task_registry": {

@@ -19,7 +19,7 @@ Kritva Motion owns: the motion command and state contract: command lifecycle, un
 - Exactly one footer line, `Task: KOS-MOTION-NNN` or `Tasks: KOS-MOTION-NNN, KOS-MOTION-NNN`; a docs or chore commit that implements no task uses `Tasks: None (reason)`. Check with `python3 scripts/security/check_commit_format.py --range origin/main..HEAD`.
 - Merge method is a merge commit (kritva-program D-053). PRs use `.github/PULL_REQUEST_TEMPLATE.md`.
 - Never add a `Claude-Session:` trailer or a claude.ai session link to a commit. `commit-message-check` blocks them.
-- Open a PR; do not push to `main`. Required checks: secret-scan, commit-message-check, pr-acceptance-gate (D-061), unit-tests (D-104), readme-check (D-106), progress-check (D-123), integration-tests and regression-tests (D-138).
+- Open a PR; do not push to `main`. Required checks: secret-scan, commit-message-check, pr-acceptance-gate (D-061) and Preflight (light), which runs the former unit-tests (D-104), readme-check (D-106), progress-check (D-123), integration-tests and regression-tests (D-138). Long validations start only by hand ([Kritva CI policy](https://github.com/KritvaOS/kritva-standard/blob/main/ci/CI_POLICY.md)); do not give a workflow an automatic trigger without an Owner decision, `make ci-policy-check` fails on it.
 
 ## 4. Secrets
 
@@ -29,7 +29,7 @@ Never commit credentials, tokens, keys or production data. If one is committed b
 
 `make check`, `make test-unit`, `make test-integration`, `make test-regression`, `make docs-check`. An unimplemented target exits 3 (NOT_IMPLEMENTED); do not edit a target to exit 0 to make a gate pass. A fixed defect adds a regression test.
 
-Before you push, run `git fetch origin` and `make preflight`. It runs `make check`, `make docs-check`, `make check-readme` and the README checker tests, `make progress-check`, the commit checks and the static PR gate over your branch commits, and `make test-unit`, `make test-integration` and `make test-regression` (they need `pip install -r requirements-test.txt`), keeps going after a failure and lists every failed step. `make hooks-install` (once per clone) makes `git push` run it; `make preflight-hook-off` turns that off in a clone and `git push --no-verify` skips it once. It does not run `secret-scan` or the PR gate's remote rules, and it does not replace CI. Do not claim a check passed unless you ran it.
+Before you push, run `git fetch origin` and `make preflight`. It runs the CI policy check, `make check`, `make docs-check`, `make check-readme` and the README checker tests, `make progress-check`, the commit checks and the static PR gate over your branch commits, and `make test-unit`, `make test-integration` and `make test-regression` (it needs `pip install -r requirements-test.txt -r scripts/ci/requirements-ci.txt`), keeps going after a failure and lists every failed step. `make hooks-install` (once per clone) makes `git push` run it; `make preflight-hook-off` turns that off in a clone and `git push --no-verify` skips it once. It does not run `secret-scan` or the PR gate's remote rules, and it does not replace CI. Do not claim a check passed unless you ran it.
 
 ## 6. Tags and milestones
 
