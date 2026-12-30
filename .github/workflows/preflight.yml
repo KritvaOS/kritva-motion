@@ -80,18 +80,24 @@ jobs:
         id: progress
         if: ${{ !cancelled() }}
         run: make progress-check
-      - name: Unit tests and conformance manifest gate
-        id: unit-tests
-        if: ${{ !cancelled() }}
-        run: make test-unit
-      - name: Integration tests
-        id: integration-tests
-        if: ${{ !cancelled() }}
-        run: make test-integration
+      # Before the unit tests, one of which runs scripts/regression_update.py: when a golden trace differs, it
+      # writes the new trace, and a regression run after it would compare that trace with itself and pass.
       - name: Regression tests
         id: regression-tests
         if: ${{ !cancelled() }}
         run: make test-regression
+      - name: Integration tests
+        id: integration-tests
+        if: ${{ !cancelled() }}
+        run: make test-integration
+      - name: Unit tests and conformance manifest gate
+        id: unit-tests
+        if: ${{ !cancelled() }}
+        run: make test-unit
+      - name: The checks changed no tracked file
+        id: tree-unchanged
+        if: ${{ !cancelled() }}
+        run: git diff --exit-code --stat
 
       - name: Result by part
         if: ${{ !cancelled() }}
