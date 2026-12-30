@@ -1,6 +1,6 @@
 """KCI-MOTION-05: contract/MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md agrees with the task records and the conformance plan.
 
-The annex (PROPOSED, not normative) maps every interpretation defined in the task records (a table row
+The annex (named by the contract's Authority line since DRAFT revision 7) maps every interpretation defined in the task records (a table row
 "| I-N |" or a paragraph "**I-N (interpretation ...).**" under tasks/) to the contract clauses it reads and to
 the conformance IDs that exercise it. An interpretation is identified by its number and its task, because
 I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
@@ -15,7 +15,13 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
 - an ID marked "(PROPOSED)" already exists in the plan or the manifest, or is proposed twice;
 - the coverage value and the conformance IDs disagree, or the gap list of section 5 is not exactly the rows
   whose coverage is None or Cited only;
-- a test named as "path::test_name" does not exist.
+- a test named as "path::test_name" does not exist;
+- the contract's Authority line does not name the annex, or does not defer exactly the entries of section 4 and the
+  entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred;
+- the contract does not limit exactly the entries with coverage Partial to their normative part, or such an entry
+  has no normative part that cites its conformance IDs, does not quote the plan text of each of them exactly, or names
+  no informative or deferred part. (The quotation lets a reviewer compare statement and definition; the test cannot
+  judge whether an ID proves the statement.)
 
 Standard library only; offline. Software evidence only.
 """
@@ -26,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ANNEX = ROOT / "contract" / "MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md"
+CONTRACT = ROOT / "contract" / "MOTION_CONTRACT.md"
 PLAN = ROOT / "contract" / "CONFORMANCE_TEST_PLAN.md"
 MANIFEST = ROOT / "tests" / "manifest" / "conformance_manifest.json"
 TASKS = ROOT / "tasks"
@@ -114,8 +121,60 @@ def plan_ids():
     return {m.group(1) for line in PLAN.read_text(encoding="utf-8").splitlines() for m in [PLAN_ROW.match(line)] if m}
 
 
+def plan_texts():
+    """{conformance ID: the text of its "Test" column in the plan}."""
+    rows = [re.match(r"^\| (CT-[A-Z]+-\d+) \| (.+?) \| ", line) for line in PLAN.read_text(encoding="utf-8").splitlines()]
+    return {m.group(1): m.group(2) for m in rows if m}
+
+
 def manifest_status():
     return {e["id"]: e["status"] for e in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
+
+
+def entries_by_task(text):
+    """{(I-N, task)} for a list such as "I-1 and I-4 of KOS-MOTION-003; I-42 of KOS-MOTION-004"."""
+    out = set()
+    for group in text.split(";"):
+        task = re.search(r" of (KOS-MOTION-\d{3})$", group.strip())
+        if task is None:
+            raise AssertionError(f"no task named in: {group}")
+        out |= {(f"I-{n}", task.group(1)) for n in REF.findall(group)}
+    return out
+
+
+def authority_line():
+    lines = [x for x in CONTRACT.read_text(encoding="utf-8").splitlines() if x.startswith("Authority: ")]
+    if len(lines) != 1:
+        raise AssertionError(f"expected one Authority line, found {len(lines)}")
+    return lines[0]
+
+
+def deferred_by_contract(authority, section):
+    """{(I-N, task)} that the Authority line defers for the given annex section (4 or 5)."""
+    m = re.search(rf"Deferred [^.:]*\(annex section {section}\)[^.:]*: ([^.]*)\.", authority)
+    if m is None:
+        raise AssertionError(f"the Authority line has no sentence that defers the entries of annex section {section}")
+    return entries_by_task(m.group(1))
+
+
+def conflict_entries():
+    """The entries of section 4: the second column holds "I-N[, I-N] (task)"."""
+    out = set()
+    for line in sections()[4]:
+        if re.match(r"^\| \d+ \|", line):
+            cell = line.split("|")[2]
+            out |= {(f"I-{n}", re.search(r"KOS-MOTION-\d{3}", cell).group(0)) for n in REF.findall(cell)}
+    return out
+
+
+def partial_entries():
+    """The entries of section 2 that the listed conformance IDs exercise only in part."""
+    return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] == "Partial"}
+
+
+def uncovered_entries():
+    """The entries of section 2 that no conformance ID exercises (section 5 lists them)."""
+    return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] in ("None", "Cited only")}
 
 
 class TestInterpretationAnnex(unittest.TestCase):
@@ -200,6 +259,80 @@ class TestInterpretationAnnex(unittest.TestCase):
                 f = ROOT / path
                 self.assertTrue(f.is_file())
                 self.assertIn(f"def {name}(", f.read_text(encoding="utf-8"))
+
+    def test_the_contract_names_the_annex_and_defers_the_open_entries(self):
+        authority = authority_line()
+        self.assertIn(f"]({ANNEX.name}) is part of this contract", authority)
+        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
+            with self.subTest(section=section):
+                self.assertTrue(expected)
+                self.assertEqual(deferred_by_contract(authority, section), expected)
+
+    def test_the_two_i36_entries_are_told_apart(self):
+        """I-36 is defined by two tasks; only the KOS-MOTION-005 one is deferred. Naming the other one must not match."""
+        tasks = {}
+        for ident, task in definitions()[0]:
+            tasks.setdefault(ident, set()).add(task)
+        self.assertEqual({i: t for i, t in tasks.items() if len(t) > 1}, {"I-36": {"KOS-MOTION-003", "KOS-MOTION-005"}})
+        authority = authority_line()
+        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
+            with self.subTest(section=section):
+                self.assertIn(("I-36", "KOS-MOTION-005"), expected)
+                self.assertNotIn(("I-36", "KOS-MOTION-003"), expected)
+                wrong = deferred_by_contract(authority.replace("of KOS-MOTION-005", "of KOS-MOTION-003"), section)
+                self.assertEqual({i for i, _ in wrong}, {i for i, _ in expected}, "the same numbers")
+                self.assertNotEqual(wrong, expected, "but not the same entries")
+        with self.assertRaises(AssertionError):
+            entries_by_task("I-36")
+
+    def test_partial_entries_are_normative_only_in_their_exercised_part(self):
+        authority, partial = authority_line(), partial_entries()
+        self.assertTrue(partial)
+        self.assertEqual(partial & (conflict_entries() | uncovered_entries()), set())
+        m = re.search(r"Normative only in the normative part [^.:]*\(coverage Partial\): ([^.]*)\. "
+                      r"Their informative and deferred parts are not normative\.", authority)
+        self.assertIsNotNone(m, "the sentence that limits the Partial entries")
+        self.assertEqual(entries_by_task(m.group(1)), partial)
+        parts, quoted, cur = {}, {}, None
+        for line in ANNEX.read_text(encoding="utf-8").splitlines():
+            d = DETAIL.match(line)
+            if d:
+                cur = (d.group(1), d.group(2))
+            m = re.match(r"^- (Normative|Informative|Deferred) part: (.+)$", line)
+            if m:
+                self.assertNotIn(m.group(1), parts.setdefault(cur, {}), f"{cur}: one line per part")
+                parts[cur][m.group(1)] = m.group(2)
+            m = re.match(r"^- Plan text of (CT-[A-Z]+-\d+): (.+)$", line)
+            if m:
+                self.assertNotIn(m.group(1), quoted.setdefault(cur, {}), f"{cur}: quoted once")
+                quoted[cur][m.group(1)] = m.group(2)
+        self.assertEqual(set(parts), partial)
+        self.assertEqual(set(quoted), partial)
+        texts = plan_texts()
+        cited = {(r["id"], r["task"]): set(CT.findall(r["cts"])) for r in index_rows()}
+        for key, entry in parts.items():
+            with self.subTest(interpretation=key):
+                self.assertIn("Normative", entry)
+                self.assertGreater(len(entry), 1, "names what is not normative")
+                self.assertEqual(set(CT.findall(entry["Normative"])), cited[key], "cites the entry's conformance IDs")
+                self.assertEqual(quoted[key], {i: texts[i] for i in cited[key]}, "quotes the plan text of each ID")
+                for part in ("Informative", "Deferred"):
+                    self.assertEqual(CT.findall(entry.get(part, "")), [], f"{part}: no conformance ID exercises it")
+
+    def test_exactly_the_deferred_entries_are_marked_deferred(self):
+        conflicts, uncovered = conflict_entries(), uncovered_entries()
+        expected = {}
+        for key in conflicts | uncovered:
+            where = [name for name, keys in (("section 4", conflicts), ("section 5", uncovered)) if key in keys]
+            expected[key] = [f"- Normative effect: none, deferred ({' and '.join(where)})"]
+        marked, cur = {}, None
+        for line in ANNEX.read_text(encoding="utf-8").splitlines():
+            m = DETAIL.match(line)
+            if m:
+                cur = (m.group(1), m.group(2))
+            elif line.startswith("- Normative effect: "):
+                marked.setdefault(cur, []).append(line)
+        self.assertEqual(marked, expected)
 
 
 if __name__ == "__main__":
