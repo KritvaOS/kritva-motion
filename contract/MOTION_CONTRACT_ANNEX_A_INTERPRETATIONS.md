@@ -2,7 +2,7 @@
 
 Status: DRAFT, part of contract revision 7 (audit finding KCI-MOTION-05, kritva-motion issue 81). The Owner approves or rejects it by the review of the pull request that adds revision 7. Owner decision of 2026-12-22 for the preparation of this annex: "Prepare the Motion interpretation annex without changing approved clauses."
 
-Normative effect: section 2 is normative through the Authority line of [MOTION_CONTRACT.md](MOTION_CONTRACT.md) (DRAFT revision 7) where the numbered clauses are silent, except the deferred entries, which are not normative: the entries listed in section 4 (apparent conflicts), until the Owner decides them, and the entries of section 2 listed in section 5 (no conformance ID exercises them), until a contract revision settles their semantics and conformance coverage. Each deferred entry says so in its detail entry. A deferred entry keeps the standing its task record gives it: the implementation's reading, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` or `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text. The coverage notes, section 3 and sections 5 to 7 are information only.
+Normative effect: section 2 is normative through the Authority line of [MOTION_CONTRACT.md](MOTION_CONTRACT.md) (DRAFT revision 7) where the numbered clauses are silent, except the deferred entries, which are not normative: the entries listed in section 4 (apparent conflicts), until the Owner decides them, and the entries of section 2 listed in section 5 (no conformance ID exercises them), until a contract revision settles their semantics and conformance coverage. Each deferred entry says so in its detail entry. An entry with coverage Partial is normative only in the part its detail entry gives as "Normative part"; its "Informative part" (an internal design property or a name) and its "Deferred part" (observable behaviour that no conformance ID exercises) are not normative. A deferral takes nothing away from a numbered clause that states the same. A deferred entry or part keeps the standing its task record gives it: the implementation's reading, accepted in `tasks/KOS-MOTION-003/REVIEW.md`, `tasks/KOS-MOTION-004/REVIEW.md` or `tasks/KOS-MOTION-005/REVIEW.md`, and not contract text. The coverage notes, section 3 and sections 5 to 7 are information only.
 
 What this annex changes: no numbered clause of `contract/MOTION_CONTRACT.md`, no code in [ERROR_CODES.md](ERROR_CODES.md), and nothing in [CONFORMANCE_TEST_PLAN.md](CONFORMANCE_TEST_PLAN.md), the schemas, the conformance manifest or the task records. It quotes each interpretation as its task record states it and adds no requirement beyond those quotations.
 
@@ -22,7 +22,7 @@ Check: `tests/gate/test_interpretation_annex.py`, run by `make test-unit`, fails
 - Conformance IDs: IDs of `contract/CONFORMANCE_TEST_PLAN.md` whose manifest test exercises the interpretation. Every one is IN_SCOPE in `tests/manifest/conformance_manifest.json`.
 - Coverage:
   - Exercised: the listed conformance tests assert the behaviour the interpretation defines.
-  - Partial: the listed conformance tests assert part of it; the detail entry names the rest and any other test that covers it.
+  - Partial: the listed conformance tests assert part of it; the detail entry separates the normative part, which they assert, from the informative and deferred parts, and names any other test that covers those.
   - Cited only: a conformance ID's manifest note cites the interpretation, but its test does not exercise it.
   - None: no conformance ID exercises it.
   - Superseded: a scoping statement of an earlier task that a later task replaced; it maps to the ID it scoped.
@@ -47,11 +47,11 @@ Check: `tests/gate/test_interpretation_annex.py`, run by `make test-unit`, fails
 | I-14 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:192` | 7.5; ERROR_CODES section 2 | CT-LC-01, CT-LC-02 | Exercised |
 | I-15 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:193` | 7.5, 7.6 | CT-LC-08 | Exercised |
 | I-16 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:194` | 7.6, 10.5, 10.6 | CT-LC-07, CT-LC-08, CT-TMO-11 | Exercised |
-| I-17 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:195` | 10.3, 10.4, 10.5 | CT-TMO-01, CT-TMO-02, CT-TMO-06 | Partial |
+| I-17 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:195` | 10.3, 10.4, 10.5 | CT-TMO-01, CT-TMO-02, CT-TMO-06, CT-CMP-03 | Partial |
 | I-18 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:196` | 10.6, 12.2 | — | None |
 | I-19 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:197` | 10.6, 13.2, 13.4 | CT-TMO-03, CT-TMO-11 | Exercised |
 | I-20 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:198` | 6.2, 9.3, 10.6 | CT-ARB-03, CT-ARB-10, CT-ARB-11, CT-TMO-10 | Exercised |
-| I-21 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:199` | 6.2, 7.8, 13.9 | CT-ARB-03, CT-ARB-04, CT-ARB-09, CT-TMO-10, CT-FLT-14, CT-FLT-15 | Partial |
+| I-21 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:199` | 6.2, 7.8, 13.9 | CT-ARB-03, CT-ARB-04, CT-ARB-09, CT-ARB-11, CT-TMO-10, CT-FLT-14, CT-FLT-15 | Partial |
 | I-22 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:200` | 6.3, 9.1, 12.2 | CT-ARB-07, CT-ARB-13 | Exercised |
 | I-23 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:201` | 9.5 | CT-ARB-15, CT-ARB-07 | Exercised |
 | I-24 | KOS-MOTION-003 | `tasks/KOS-MOTION-003/LIFECYCLE.md:202` | 2.4, 6.2; ERROR_CODES section 2 | CT-ARB-16 | Exercised |
@@ -101,6 +101,8 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 180:
 - Contract clauses interpreted: 8.4
 - Conformance IDs: CT-ARB-02
 - Coverage: Partial. CT-ARB-02 submits through the engine and gets `TARGET_BUSY` at admission step 11, the order of the KOS-MOTION-002 `admit()`. That the engine keeps no second copy of the admission rules is a design property that no conformance ID checks.
+- Normative part: an accepted submission creates the command; a refused one creates none and returns the admission code and step (CT-ARB-02).
+- Informative part: that the engine builds the `AdmissionContext` from its own state and calls the KOS-MOTION-002 `admit()`, with no second copy of the rules, is an internal design property.
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_control_behaviour.py::test_admission_refusals_create_no_command`
 
 ### I-3 (KOS-MOTION-003)
@@ -114,6 +116,8 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 181:
 - Contract clauses interpreted: 7.8, 12.2
 - Conformance IDs: CT-ARB-04
 - Coverage: Partial. CT-ARB-04 checks that a STOP records `ACCEPTED`, `RUNNING`, `COMPLETED`. That `CLEAR_FAULT` passes through `RUNNING` at the instant of application is checked only by a test that is not a conformance ID. I-21 refines this point for STOP and CANCEL.
+- Normative part: a `STOP` is `RUNNING` once the backend has accepted its termination request and `COMPLETED` only on the confirmation of 12.2 (CT-ARB-04).
+- Deferred part: `CLEAR_FAULT` passing through `RUNNING` at the instant of application, deferred together with I-33, which holds the detailed `CLEAR_FAULT` behaviour (section 4, conflict 1); the "hold released" case; and `RUNNING` for `CANCEL` (see I-21).
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_a_fault_ends_a_pending_clear_fault_of_that_joint_only`
 
 ### I-4 (KOS-MOTION-003)
@@ -166,6 +170,8 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 185:
 - Contract clauses interpreted: 10.6, 13.4
 - Conformance IDs: CT-TMO-03
 - Coverage: Partial. CT-TMO-03 checks that a termination without confirmation by the bound ends `FAILED(TERMINATION_UNCONFIRMED)`. The case where the backend cannot accept the termination request at all is checked only for a cancel, by a driver test that is not a conformance ID.
+- Normative part: a termination that the backend does not confirm by the bound ends the command `FAILED(TERMINATION_UNCONFIRMED)` (CT-TMO-03).
+- Deferred part: the same outcome for a fault when the backend cannot accept a termination request at all, the case 13.4 is not explicit about.
 - Other tests (not conformance IDs): `tests/runtime/test_driver.py::test_a_cancel_without_the_declared_capability_sends_nothing_and_the_bound_decides`
 
 ### I-8 (KOS-MOTION-003)
@@ -215,6 +221,8 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 189:
 - Contract clauses interpreted: 14.3, 14.4
 - Conformance IDs: CT-EV-01
 - Coverage: Partial. CT-EV-01 checks the event_id and per-stream sequence numbers that the KOS-MOTION-005 publisher adds. That the engine itself returns events without them is a design property that no test asserts.
+- Normative part: a published event carries a unique `event_id` and the next sequence number of its stream (CT-EV-01).
+- Informative part: that the engine returns events as ordered data without these two fields, and which task delivers publishing, are internal design properties.
 
 ### I-12 (KOS-MOTION-003)
 
@@ -285,8 +293,10 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 195:
 > a limit is reached when the elapsed monotonic time is at least the limit; the passes run deadline, execution timeout, termination bound, duration, over commands in acceptance order; backend inputs for the same reading must be applied by the caller before `tick` (so an `execution_started` or `termination_confirmed` at the limit wins). The deadline applies only until the start is confirmed and the execution timeout only from it (PR-03)
 
 - Contract clauses interpreted: 10.3, 10.4, 10.5
-- Conformance IDs: CT-TMO-01, CT-TMO-02, CT-TMO-06
-- Coverage: Partial. These IDs check that a limit is reached when the elapsed monotonic time equals it. The order of the timer passes and the caller's duty to apply backend inputs of the same reading before `tick` are checked only by tests that are not conformance IDs (see the proposal under I-4).
+- Conformance IDs: CT-TMO-01, CT-TMO-02, CT-TMO-06, CT-CMP-03
+- Coverage: Partial. These IDs check that each limit is reached when the elapsed monotonic time equals it, and from which moment the deadline and the execution timeout apply. The acceptance order over commands and the caller's duty to apply backend inputs of the same reading before `tick` are checked only by tests that are not conformance IDs (see the proposal under I-4). No test was found that fails when the order of the timer passes changes.
+- Normative part: a limit is reached when the elapsed monotonic time is at least the limit, for the deadline (CT-TMO-01), the execution timeout (CT-TMO-02), the termination bound (CT-TMO-06) and `duration_ms` (CT-CMP-03); the deadline applies only until the start is confirmed (CT-TMO-01) and the execution timeout only from it (CT-TMO-06).
+- Deferred part: the order of the timer passes, the acceptance order over commands, and the caller's duty to apply backend inputs of the same reading before `tick`, so that an input at the limit wins. I-4 states the same ordering and is deferred as well.
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_timers.py::test_confirmation_at_the_bound_reading_wins_when_applied_before_the_tick`; `tests/lifecycle/test_lifecycle_timers.py::test_timer_passes_visit_commands_in_acceptance_order`
 
 ### I-18 (KOS-MOTION-003)
@@ -337,8 +347,10 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 199:
 > they become `RUNNING` when the backend has accepted the attempt they follow (`termination_request_accepted`), and are `ACCEPTED` before; a STOP that owns its attempt has phase `TERMINATING`, one that follows another command's attempt and a CANCEL have phase `NONE`. CANCEL: `COMPLETED(CANCEL_EFFECTIVE)` when the target is `CANCELLED`, else `FAILED` with the target's reason. STOP: `COMPLETED(STOP_CONFIRMED)` when the attempt is `CONFIRMED` even if the target FAILED or the joint is `FAULTED`, `FAILED(TERMINATION_UNCONFIRMED)` when `UNCONFIRMED`. A confirmed STOP establishes `IDLE` from `ACTIVE`, `HOLDING` or `UNKNOWN` and never changes the health state or the fault records (6.2, 13.9) (PR-04)
 
 - Contract clauses interpreted: 6.2, 7.8, 13.9
-- Conformance IDs: CT-ARB-03, CT-ARB-04, CT-ARB-09, CT-TMO-10, CT-FLT-14, CT-FLT-15
-- Coverage: Partial. The STOP half, and a CANCEL that fails with its target's reason (CT-FLT-14), are checked by these IDs. A CANCEL ending `COMPLETED(CANCEL_EFFECTIVE)` is checked only by tests that are not conformance IDs.
+- Conformance IDs: CT-ARB-03, CT-ARB-04, CT-ARB-09, CT-ARB-11, CT-TMO-10, CT-FLT-14, CT-FLT-15
+- Coverage: Partial. The STOP half, and a CANCEL that fails with its target's reason (CT-FLT-14), are checked by these IDs. When a CANCEL becomes `RUNNING` and that it ends `COMPLETED(CANCEL_EFFECTIVE)` are checked only by tests that are not conformance IDs. No conformance ID checks phase `NONE` of a CANCEL or of a STOP that follows another command's attempt.
+- Normative part: a `STOP` is `ACCEPTED` before the backend has accepted the attempt it follows and `RUNNING` after (CT-ARB-03, CT-ARB-04), and has phase `TERMINATING` when it owns the attempt (CT-ARB-04); it ends `COMPLETED(STOP_CONFIRMED)` when the attempt is `CONFIRMED`, even if the target `FAILED` or the joint is `FAULTED`, and `FAILED(TERMINATION_UNCONFIRMED)` when it is `UNCONFIRMED` (CT-TMO-10, CT-FLT-15); a confirmed `STOP` establishes `IDLE` from `ACTIVE` (CT-ARB-03), `HOLDING` (CT-ARB-11) or `UNKNOWN` (CT-ARB-09) and never changes the health state or the fault records (CT-ARB-09); a `CANCEL` whose target `FAILED` ends `FAILED` with the target's reason (CT-FLT-14).
+- Deferred part: when a `CANCEL` becomes `RUNNING`; `COMPLETED(CANCEL_EFFECTIVE)` as this entry states it (clause 7.8 states it too and governs); and phase `NONE` of a `CANCEL` and of a `STOP` that follows another command's attempt.
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_control_behaviour.py::test_cancel_of_a_dispatched_command_waits_for_the_backend`
 
 ### I-22 (KOS-MOTION-003)
@@ -412,7 +424,9 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 205:
 
 - Contract clauses interpreted: 13.6
 - Conformance IDs: CT-FLT-10, CT-FLT-17, CT-FLT-21
-- Coverage: Partial. These IDs check that a stop-related fault is resolved only by a termination confirmed after it, and never by a status report. The rules for `FEEDBACK_LOST` and for the three backend codes are checked only by tests that are not conformance IDs.
+- Coverage: Partial. These IDs check that a `TERMINATION_UNCONFIRMED` fault is resolved only by a termination confirmed after it, and never by a status report. The rules for `TRACKING_ERROR`, `JOINT_LIMIT_VIOLATION` and the three backend codes are checked only by tests that are not conformance IDs. The test for `FEEDBACK_LOST` does not isolate its rule, because 13.6 refuses `CLEAR_FAULT` without fresh feedback anyway.
+- Normative part: the cause of a `TERMINATION_UNCONFIRMED` fault is resolved only by a termination confirmed on that joint after the fault, never by a status report (CT-FLT-10, CT-FLT-17, CT-FLT-21).
+- Deferred part: when the cause of `FEEDBACK_LOST`, of the three backend codes, of `TRACKING_ERROR` and of `JOINT_LIMIT_VIOLATION` is resolved.
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_feedback_lost_is_resolved_by_valid_fresh_feedback_only`; `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_backend_fault_is_resolved_when_the_backend_condition_ends`; `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_stop_related_faults_need_a_confirmed_termination_after_them`
 
 ### I-28 (KOS-MOTION-003)
@@ -425,7 +439,10 @@ Interpretation, quoted from `tasks/KOS-MOTION-003/LIFECYCLE.md` line 206:
 
 - Contract clauses interpreted: 13.1, 13.4
 - Conformance IDs: CT-FLT-01, CT-FLT-02
-- Coverage: Partial. CT-FLT-02 checks one record per affected joint, the default of every joint and a listed joint set. Which codes each input accepts and the ignored `duplicate_fault` report are checked only by tests that are not conformance IDs.
+- Coverage: Partial. CT-FLT-02 checks one record per affected joint, the default of every joint and a listed joint set. CT-FLT-01 reports both joint codes. The refusal of any other code and the ignored `duplicate_fault` report are checked only by tests that are not conformance IDs.
+- Normative part: a reported `TRACKING_ERROR` or `JOINT_LIMIT_VIOLATION` raises a record on that joint (CT-FLT-01); a reported backend fault raises one record per affected joint, on every joint by default or on the listed joints (CT-FLT-02).
+- Informative part: the input names `joint_fault`, `backend_fault` and `backend_health` are implementation names (I-1).
+- Deferred part: the refusal of any other code by these inputs, the ignored and recorded report of a code still `ACTIVE`, and that a backend fault does not change the backend health that admission sees.
 - Other tests (not conformance IDs): `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_joint_fault_inputs`; `tests/lifecycle/test_lifecycle_faults_behaviour.py::test_backend_fault_inputs`
 
 ### I-29 (KOS-MOTION-003)
@@ -551,7 +568,9 @@ Interpretation, quoted from `tasks/KOS-MOTION-005/STORES.md` line 109:
 
 - Contract clauses interpreted: 7.4
 - Conformance IDs: CT-ID-01, CT-ID-02
-- Coverage: Partial. CT-ID-02 shows that a different `constraints` value conflicts. No conformance test varies `priority`, and the audit and transport fields are checked only by a test that is not a conformance ID.
+- Coverage: Partial. CT-ID-02 shows that different `parameters`, `constraints` or `deadline_ms` conflict. No test was found that varies `contract_version`, `command_type`, `target`, `priority` or `execution_timeout_ms`, and the audit and transport fields are checked only by a test that is not a conformance ID.
+- Normative part: a resubmission with identical content returns the original result (CT-ID-01); content is different when `parameters`, `constraints` or `deadline_ms` differ (CT-ID-02).
+- Deferred part: `contract_version`, `command_type`, `target`, `priority` and `execution_timeout_ms` as content fields, and that `identity_assertion` and `issued_at` never make two submissions different. Clause 7.4 still decides that different content conflicts.
 - Other tests (not conformance IDs): `tests/stores/test_idempotency.py::test_audit_and_transport_fields_do_not_make_content_different`
 
 ### I-38 (KOS-MOTION-005)
@@ -578,7 +597,9 @@ Interpretation, quoted from `tasks/KOS-MOTION-005/STORES.md` line 117:
 
 - Contract clauses interpreted: 1.4, 14.3, 14.4, 14.5
 - Conformance IDs: CT-EV-01, CT-EV-03, CT-EV-05
-- Coverage: Partial. These IDs check unique, schema-valid event ids, execution and numbering that do not depend on sinks, and tail loss found through `last_sequence_number`. The originating client on command events is checked only by a test that is not a conformance ID.
+- Coverage: Partial. These IDs check unique, schema-valid event ids, execution and numbering that do not depend on sinks, and tail loss found through `last_sequence_number`. The originating client on command events is checked only by a test that is not a conformance ID; the exact form of `event_id` and the unchanged `occurred_at` only by the golden traces. No test was found that checks the event id in the record of a sink failure.
+- Normative part: `event_id` is unique and fits the schema pattern (CT-EV-01); a sink failure is recorded with its sink index and error type, never reaches the caller and changes neither numbering nor execution (CT-EV-03); tail loss is found by comparing the consumer's last number with `last_sequence_number` (CT-EV-05).
+- Deferred part: the exact form `<kind>:<stream id>:<sequence number>`, the event id in the record of a sink failure, the originating `client_id` on command events and its absence on joint and backend events, and `occurred_at` passed through unchanged. Clause 14.5 still governs what it states.
 - Other tests (not conformance IDs): `tests/stores/test_events.py::test_command_events_carry_the_originating_client`
 
 ### I-40 (KOS-MOTION-004)
@@ -693,7 +714,7 @@ The rows below have coverage None or Cited only in sections 2 and 3. Those of se
 | I-42 | KOS-MOTION-004 | None | CT-BE-08 (PROPOSED) | Every output of the S1 simulator is marked simulated, and the marker reaches the driver trace (17.7). |
 | I-46 | KOS-MOTION-004 | None | CT-BE-09 (PROPOSED) | A stop that the engine asks for with no command is sent with a reference of the driver's own when controlled stop is declared, is not reported as a loss of the backend, and its answer changes no command or joint state. |
 
-Entries with coverage Partial name the uncovered part in their detail entry: I-2 (KOS-MOTION-003), I-3 (KOS-MOTION-003), I-7 (KOS-MOTION-003), I-11 (KOS-MOTION-003), I-17 (KOS-MOTION-003), I-21 (KOS-MOTION-003), I-27 (KOS-MOTION-003), I-28 (KOS-MOTION-003), I-37 (KOS-MOTION-005), I-39 (KOS-MOTION-005).
+Entries with coverage Partial are normative only in the normative part of their detail entry, which also names the informative and deferred parts: I-2 (KOS-MOTION-003), I-3 (KOS-MOTION-003), I-7 (KOS-MOTION-003), I-11 (KOS-MOTION-003), I-17 (KOS-MOTION-003), I-21 (KOS-MOTION-003), I-27 (KOS-MOTION-003), I-28 (KOS-MOTION-003), I-37 (KOS-MOTION-005), I-39 (KOS-MOTION-005).
 
 ## 6. Numbering and contract findings already recorded
 
@@ -705,6 +726,6 @@ Entries with coverage Partial name the uncovered part in their detail entry: I-2
 
 - Interpretation entries in the task records: 47 (numbers I-1 to I-46; I-36 twice). In the named range I-1 to I-44: 45. Outside it: 2.
 - Named range I-1 to I-44 (45): 38 are exercised by at least one existing conformance ID (Exercised 28, Partial 10); 1 is a superseded scoping statement that maps to the ID it scoped (I-8, CT-LC-05); 6 have no conformance ID that exercises them (None 5, Cited only 1).
-- Normative effect in the named range (45): 34 normative where the numbered clauses are silent, 11 deferred (7 listed in section 4, 6 in section 5, 2 of them in both: I-35, and I-36 of KOS-MOTION-005).
+- Normative effect in the named range (45): 34 normative where the numbered clauses are silent, of which 10 (coverage Partial) only in their normative part, and 11 deferred (7 listed in section 4, 6 in section 5, 2 of them in both: I-35, and I-36 of KOS-MOTION-005).
 - All entries, I-45 and I-46 included (47): 39 are exercised by at least one existing conformance ID (Exercised 29, Partial 10); 1 is a superseded scoping statement that maps to the ID it scoped (I-8, CT-LC-05); 7 have no conformance ID that exercises them (None 6, Cited only 1).
-- Distinct conformance IDs cited: 57. Proposed IDs: 4, all labelled PROPOSED.
+- Distinct conformance IDs cited: 58. Proposed IDs: 4, all labelled PROPOSED.

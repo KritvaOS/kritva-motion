@@ -17,7 +17,9 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
   whose coverage is None or Cited only;
 - a test named as "path::test_name" does not exist;
 - the contract's Authority line does not name the annex, or does not defer exactly the entries of section 4 and the
-  entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred.
+  entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred;
+- the contract does not limit exactly the entries with coverage Partial to their normative part, or such an entry
+  has no normative part that cites its conformance IDs, or names no informative or deferred part.
 
 Standard library only; offline. Software evidence only.
 """
@@ -157,6 +159,11 @@ def conflict_entries():
     return out
 
 
+def partial_entries():
+    """The entries of section 2 that the listed conformance IDs exercise only in part."""
+    return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] == "Partial"}
+
+
 def uncovered_entries():
     """The entries of section 2 that no conformance ID exercises (section 5 lists them)."""
     return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] in ("None", "Cited only")}
@@ -269,6 +276,33 @@ class TestInterpretationAnnex(unittest.TestCase):
                 self.assertNotEqual(wrong, expected, "but not the same entries")
         with self.assertRaises(AssertionError):
             entries_by_task("I-36")
+
+    def test_partial_entries_are_normative_only_in_their_exercised_part(self):
+        authority, partial = authority_line(), partial_entries()
+        self.assertTrue(partial)
+        self.assertEqual(partial & (conflict_entries() | uncovered_entries()), set())
+        m = re.search(r"Normative only in the normative part [^.:]*\(coverage Partial\): ([^.]*)\. "
+                      r"Their informative and deferred parts are not normative\.", authority)
+        self.assertIsNotNone(m, "the sentence that limits the Partial entries")
+        self.assertEqual(entries_by_task(m.group(1)), partial)
+        parts, cur = {}, None
+        for line in ANNEX.read_text(encoding="utf-8").splitlines():
+            d = DETAIL.match(line)
+            if d:
+                cur = (d.group(1), d.group(2))
+            m = re.match(r"^- (Normative|Informative|Deferred) part: (.+)$", line)
+            if m:
+                self.assertNotIn(m.group(1), parts.setdefault(cur, {}), f"{cur}: one line per part")
+                parts[cur][m.group(1)] = m.group(2)
+        self.assertEqual(set(parts), partial)
+        cited = {(r["id"], r["task"]): set(CT.findall(r["cts"])) for r in index_rows()}
+        for key, entry in parts.items():
+            with self.subTest(interpretation=key):
+                self.assertIn("Normative", entry)
+                self.assertGreater(len(entry), 1, "names what is not normative")
+                self.assertEqual(set(CT.findall(entry["Normative"])), cited[key], "cites the entry's conformance IDs")
+                for part in ("Informative", "Deferred"):
+                    self.assertEqual(CT.findall(entry.get(part, "")), [], f"{part}: no conformance ID exercises it")
 
     def test_exactly_the_deferred_entries_are_marked_deferred(self):
         conflicts, uncovered = conflict_entries(), uncovered_entries()
