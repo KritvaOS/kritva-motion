@@ -54,11 +54,12 @@ acceptance: ## Acceptance gate (NOT_IMPLEMENTED: exits 3)
 # keeps going after a failure, prints a summary, fixes nothing and never fetches or installs anything.
 # Not mirrored: secret-scan (gitleaks) and the PR gate's remote rules (required workflows and approvals).
 # PREFLIGHT_BASE is the branch the commits are compared with; run "git fetch origin" first.
-# The test targets need the pinned test dependencies: pip install -r requirements-test.txt (preflight does not install anything).
-.PHONY: preflight preflight-commits readme-test progress-check hooks-install preflight-hook-on preflight-hook-off
+# It needs the pinned test dependencies: pip install -r requirements-test.txt -r scripts/ci/requirements-ci.txt (preflight
+# does not install anything).
+.PHONY: preflight preflight-commits ci-policy-test ci-policy-check readme-test progress-check hooks-install preflight-hook-on preflight-hook-off
 
 PREFLIGHT_BASE ?= origin/main
-PREFLIGHT_STEPS := check docs-check check-readme readme-test progress-check preflight-commits test-unit test-integration test-regression
+PREFLIGHT_STEPS := ci-policy-test ci-policy-check check docs-check check-readme readme-test progress-check preflight-commits test-unit test-integration test-regression
 
 preflight: ## Run the CI checks locally and report every failure (PREFLIGHT_BASE=origin/main)
 	@fail=""; \
@@ -80,10 +81,16 @@ preflight-commits: ## Check the commits since PREFLIGHT_BASE: message rules, com
 	@$(PYTHON) scripts/security/check_commit_format.py --range "$(PREFLIGHT_BASE)..HEAD"
 	@$(PYTHON) scripts/pipeline/pr_gate.py static --gate .github/kritva-gate.json --base "$(PREFLIGHT_BASE)" --head HEAD
 
-readme-test: ## Run the README checker unit tests (same as the readme-check workflow)
+ci-policy-test: ## Run the CI policy checker unit tests
+	@$(PYTHON) -m unittest discover -s tests/ci_policy
+
+ci-policy-check: ## Check that only light workflows start by themselves (kritva-standard ci/CI_POLICY.md)
+	@$(PYTHON) scripts/ci/check_ci_policy.py
+
+readme-test: ## Run the README checker unit tests
 	@$(PYTHON) -m unittest discover -s tests/readme_check -v
 
-progress-check: ## Check status/STATUS.md against its pinned program snapshot (same as the progress-check workflow)
+progress-check: ## Check status/STATUS.md against its pinned program snapshot
 	@$(PYTHON) scripts/progress_report.py --check
 
 hooks-install: ## Enable the repository Git hooks (.githooks): make preflight runs before every git push

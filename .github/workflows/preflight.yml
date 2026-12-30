@@ -1,0 +1,107 @@
+#==============================================================================
+# Copyright (c) 2026 Kritva Robotics Private Limited.
+# SPDX-License-Identifier: Apache-2.0
+#
+# File        : preflight.yml
+# Description : GitHub Actions light checks of every pull request and every push to main, in one job
+#
+# Component   : Infrastructure
+# Module      : Continuous Integration
+# Layer       : Development Infrastructure
+#
+# Requirements: kritva-standard ci/CI_POLICY.md (approved 2026-12-30)
+# API         : GitHub Actions workflow
+#
+# Author      : KritvaOS
+# Created     : 30-12-2026
+#==============================================================================
+
+# Joins the former workflows unit-tests, integration-tests, regression-tests, readme-check and
+# progress-check, and adds make check, make docs-check and the CI policy check.
+#
+# The integration and regression suites of this repository take less than a second each, so they
+# stay here. manual-validation.yml runs the same suites as a full regression of one exact commit.
+#
+# There is no path filter and no condition on the job, on purpose: a required check that is
+# filtered out stays pending for ever, and one that is skipped counts as passed.
+# scripts/ci/check_ci_policy.py keeps it that way.
+name: Preflight
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Bash with "pipefail". Without it, a failed command before a pipe would pass.
+defaults:
+  run:
+    shell: bash
+
+# A new push to a pull request replaces the run of the push before it.
+concurrency:
+  group: preflight-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  light:
+    # This name is the status check to require. Changing it breaks the main ruleset.
+    name: Preflight (light)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12.16"
+      - name: Install the pinned test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check --no-deps --require-hashes -r requirements-test.txt
+          python3 -m pip install --disable-pip-version-check --no-deps --require-hashes -r scripts/ci/requirements-ci.txt
+
+      # Every part runs, also after another one failed, so that one run shows all problems.
+      - name: CI policy
+        id: ci-policy
+        if: ${{ !cancelled() }}
+        run: make -k ci-policy-test ci-policy-check
+      - name: Planning files and Markdown links
+        id: repository
+        if: ${{ !cancelled() }}
+        run: make -k check docs-check
+      - name: README
+        id: readme
+        if: ${{ !cancelled() }}
+        run: make -k readme-test check-readme
+      - name: Progress report against its snapshot
+        id: progress
+        if: ${{ !cancelled() }}
+        run: make progress-check
+      - name: Unit tests and conformance manifest gate
+        id: unit-tests
+        if: ${{ !cancelled() }}
+        run: make test-unit
+      - name: Integration tests
+        id: integration-tests
+        if: ${{ !cancelled() }}
+        run: make test-integration
+      - name: Regression tests
+        id: regression-tests
+        if: ${{ !cancelled() }}
+        run: make test-regression
+
+      - name: Result by part
+        if: ${{ !cancelled() }}
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          {
+            echo "## Preflight (light)"
+            echo
+            echo "| Part | Result |"
+            echo "|---|---|"
+            jq -r 'to_entries[] | "| \(.key) | \({success: "passed", failure: "**FAILED**"}[.value.outcome] // "**NOT RUN**") |"' <<< "$STEPS"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
