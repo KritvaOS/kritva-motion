@@ -19,7 +19,9 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
 - the contract's Authority line does not name the annex, or does not defer exactly the entries of section 4 and the
   entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred;
 - the contract does not limit exactly the entries with coverage Partial to their normative part, or such an entry
-  has no normative part that cites its conformance IDs, or names no informative or deferred part.
+  has no normative part that cites its conformance IDs, does not quote the plan text of each of them exactly, or names
+  no informative or deferred part. (The quotation lets a reviewer compare statement and definition; the test cannot
+  judge whether an ID proves the statement.)
 
 Standard library only; offline. Software evidence only.
 """
@@ -117,6 +119,12 @@ def details():
 
 def plan_ids():
     return {m.group(1) for line in PLAN.read_text(encoding="utf-8").splitlines() for m in [PLAN_ROW.match(line)] if m}
+
+
+def plan_texts():
+    """{conformance ID: the text of its "Test" column in the plan}."""
+    rows = [re.match(r"^\| (CT-[A-Z]+-\d+) \| (.+?) \| ", line) for line in PLAN.read_text(encoding="utf-8").splitlines()]
+    return {m.group(1): m.group(2) for m in rows if m}
 
 
 def manifest_status():
@@ -285,7 +293,7 @@ class TestInterpretationAnnex(unittest.TestCase):
                       r"Their informative and deferred parts are not normative\.", authority)
         self.assertIsNotNone(m, "the sentence that limits the Partial entries")
         self.assertEqual(entries_by_task(m.group(1)), partial)
-        parts, cur = {}, None
+        parts, quoted, cur = {}, {}, None
         for line in ANNEX.read_text(encoding="utf-8").splitlines():
             d = DETAIL.match(line)
             if d:
@@ -294,13 +302,20 @@ class TestInterpretationAnnex(unittest.TestCase):
             if m:
                 self.assertNotIn(m.group(1), parts.setdefault(cur, {}), f"{cur}: one line per part")
                 parts[cur][m.group(1)] = m.group(2)
+            m = re.match(r"^- Plan text of (CT-[A-Z]+-\d+): (.+)$", line)
+            if m:
+                self.assertNotIn(m.group(1), quoted.setdefault(cur, {}), f"{cur}: quoted once")
+                quoted[cur][m.group(1)] = m.group(2)
         self.assertEqual(set(parts), partial)
+        self.assertEqual(set(quoted), partial)
+        texts = plan_texts()
         cited = {(r["id"], r["task"]): set(CT.findall(r["cts"])) for r in index_rows()}
         for key, entry in parts.items():
             with self.subTest(interpretation=key):
                 self.assertIn("Normative", entry)
                 self.assertGreater(len(entry), 1, "names what is not normative")
                 self.assertEqual(set(CT.findall(entry["Normative"])), cited[key], "cites the entry's conformance IDs")
+                self.assertEqual(quoted[key], {i: texts[i] for i in cited[key]}, "quotes the plan text of each ID")
                 for part in ("Informative", "Deferred"):
                     self.assertEqual(CT.findall(entry.get(part, "")), [], f"{part}: no conformance ID exercises it")
 
