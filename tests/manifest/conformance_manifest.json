@@ -780,27 +780,31 @@
     },
     {
       "id": "CT-TMO-12",
-      "status": "DEFERRED",
+      "status": "IN_SCOPE",
       "contract_sections": "10.1, 10.3, 10.4, 12.2",
-      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+      "test": "test_lifecycle_termination.TestTerminationConformance.test_CT_TMO_12",
+      "note": "Added in plan revision 5 (contract revision 8); test written under KOS-MOTION-007 PR-05."
     },
     {
       "id": "CT-CMP-04",
-      "status": "DEFERRED",
+      "status": "IN_SCOPE",
       "contract_sections": "10.6, 12.2",
-      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+      "test": "test_lifecycle_conformance.TestLifecycleConformance.test_CT_CMP_04",
+      "note": "Added in plan revision 5 (contract revision 8); test written under KOS-MOTION-007 PR-05."
     },
     {
       "id": "CT-BE-08",
-      "status": "DEFERRED",
+      "status": "IN_SCOPE",
       "contract_sections": "17.7",
-      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+      "test": "test_driver.TestDriverProperties.test_CT_BE_08",
+      "note": "Added in plan revision 5 (contract revision 8); test written under KOS-MOTION-007 PR-05."
     },
     {
       "id": "CT-BE-09",
-      "status": "DEFERRED",
+      "status": "IN_SCOPE",
       "contract_sections": "13.4, 17.4",
-      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+      "test": "test_driver.TestAdvisoryStop.test_CT_BE_09",
+      "note": "Added in plan revision 5 (contract revision 8); test written under KOS-MOTION-007 PR-05."
     }
   ]
 }
