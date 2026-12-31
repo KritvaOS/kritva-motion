@@ -385,6 +385,31 @@ class TestAdvisoryStop(unittest.TestCase):
         self.assertEqual(e.joint_state(J1, 12)["control_state"], "HOLDING")
         return e, co, pub, sink, sim, d
 
+    def test_CT_BE_09(self):
+        """A stop that the engine asks for with no command is sent with a reference of the driver's own when controlled stop is declared, is not reported as a loss of the backend, and its answer changes no command or joint state."""
+        e, co, pub, sink, sim, d = self.holding()
+        d.joint_fault(J1, "TRACKING_ERROR", 20, "2026-11-15T00:00:20Z")
+        sent = [t for t in d.trace if t["direction"] == "to_backend" and t["command_id"] is None]
+        self.assertEqual([(t["op"], t["backend_reference"]) for t in sent], [("request_termination", "advisory-fault-1")])
+        self.assertEqual([f["code"] for f in e.faults(J1)], ["TRACKING_ERROR"])      # no loss of the backend
+        commands, joint = e.commands(), e.joint_state(J1, 20)
+        d.poll(60)                                                      # the backend answers and confirms
+        self.assertTrue(any(x["reason"] == "advisory_stop_report" for x in d.log))
+        self.assertEqual(e.commands(), commands)
+        later = e.joint_state(J1, 60)
+        self.assertEqual({k: later[k] for k in ("control_state", "health_state", "fault_ids")},
+                         {k: joint[k] for k in ("control_state", "health_state", "fault_ids")})
+        # without a declared controlled stop nothing is sent
+        e2, co2, pub2, sink2, sim2, _ = build({"joints": {J1: joint_script(
+            hold={"answer": "accept", "start": {"after_ms": 1}, "confirm": {"after_ms": 2}})}})
+        drift = T.Drifting(sim2, lambda dd: dd["capabilities"].update(controlled_stop=False), good=10**6)
+        d2 = Driver(e2, co2, drift)
+        submit(d2, S.hold_cmd(), 10)
+        d2.poll(12)
+        drift._good = 0
+        d2.joint_fault(J1, "TRACKING_ERROR", 20, "2026-11-15T00:00:20Z")
+        self.assertNotIn("request_termination", drift.received)
+
     def test_the_stop_is_sent_with_a_reference_of_the_drivers_own_and_is_no_backend_loss(self):
         e, co, pub, sink, sim, d = self.holding()
         d.joint_fault(J1, "TRACKING_ERROR", 20, "2026-11-15T00:00:20Z")
@@ -512,6 +537,19 @@ class TestDriverProperties(unittest.TestCase):
                   and ev["stream"]["id"] == cid]
         self.assertEqual(states, ["ACCEPTED", "RUNNING", "CANCELLED"])
         self.assertEqual([x["state"] for x in co._history.get(cid)["lifecycle_history"]][-1], "CANCELLED")
+
+    def test_CT_BE_08(self):
+        """Every output of the S1 simulator is marked simulated, and the marker reaches the driver trace."""
+        e, co, pub, sink, sim, d = build({"joints": {J1: joint_script()}})
+        cid = submit(d, S.vel_cmd(0.1))
+        d.poll(15)
+        d.terminate(cid, "CANCEL_REQUESTED", 20)
+        d.poll(80)
+        received = [t for t in d.trace if t["direction"] == "from_backend"]
+        self.assertTrue(received)
+        self.assertTrue(all(t["simulated"] is True for t in received))
+        self.assertIs(sim.describe_capabilities()["simulated"], True)
+        self.assertIs(sim.health()["simulated"], True)
 
     def test_the_simulated_marker_reaches_the_trace(self):
         e, co, pub, sink, sim, d = build()

@@ -176,6 +176,25 @@ class TestLifecycleConformance(unittest.TestCase):
         self.assertEqual(e2.command(vid)["state"], "RUNNING")
         self.assertEqual(e2.joint_state("joint-1", 10**9)["control_state"], "ACTIVE")
 
+    def test_CT_CMP_04(self):
+        """A command with an outstanding termination is not completed by `duration_ms` or by settling feedback; the termination attempt decides its end."""
+        e = S.engine(S.config(settling_duration_ms=0, position_tolerance=0.01))
+        S.ready(e, t=1)
+        cid, _ = S.submit_start(e, S.pos_cmd(0.5), 1, 1)
+        e.terminate(cid, "CANCEL_REQUESTED", 2)
+        e.feedback("joint-1", S.sample(0.5), 3)              # on target and settled, but the attempt decides
+        self.assertEqual((e.command(cid)["state"], e.command(cid)["phase"]), ("RUNNING", "TERMINATING"))
+        e.termination_confirmed(cid, "ref-" + cid, 4)
+        self.assertEqual((e.command(cid)["state"], e.command(cid)["reason_code"]), ("CANCELLED", "CANCEL_REQUESTED"))
+        e2 = S.engine_optional_feedback()
+        S.ready(e2, t=1)
+        vid, _ = S.submit_start(e2, S.vel_cmd(0.1, duration=100), 1, 1)
+        e2.terminate(vid, "STOP_REQUESTED", 10)
+        e2.tick(500)                                          # duration_ms elapsed long ago, the attempt is still open
+        self.assertEqual((e2.command(vid)["state"], e2.command(vid)["phase"]), ("RUNNING", "TERMINATING"))
+        e2.tick(10 + 1000)                                    # the bound decides its end, not the duration
+        self.assertEqual((e2.command(vid)["state"], e2.command(vid)["reason_code"]), ("FAILED", "TERMINATION_UNCONFIRMED"))
+
     def test_CT_CMP_03(self):
         """SET_VELOCITY with duration completes at expiry; without duration it remains active."""
         e = S.engine_optional_feedback()

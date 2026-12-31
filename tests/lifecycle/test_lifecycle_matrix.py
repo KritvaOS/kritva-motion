@@ -89,6 +89,10 @@ class TestTransitionMatrix(unittest.TestCase):
     # requests adds its IDs here (its own ID_MATRIX.md lists them with the pull request).
     DELIVERED_BY_004 = {"CT-BE-01", "CT-BE-02", "CT-BE-03", "CT-BE-04", "CT-BE-06", "CT-BE-07"}
 
+    # IDs added to the plan after this matrix (plan revision 5, contract revision 8) and delivered by KOS-MOTION-007
+    # PR-05. They are not rows of this matrix; they only add to the IN_SCOPE count.
+    DELIVERED_BY_007 = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09"}
+
     def test_id_matrix_decisions_against_the_manifest(self):
         """ID_MATRIX.md (the owner-confirmed classification) and the manifest agree for every ID: a target is
         IN_SCOPE with a test, a 'stays DEFERRED' ID is DEFERRED, a 'stays OUT_OF_SCOPE' ID is OUT_OF_SCOPE."""
@@ -112,7 +116,8 @@ class TestTransitionMatrix(unittest.TestCase):
             self.assertEqual(status[ident], expected, f"{ident}: {decision}")
         self.assertEqual(targets, 55)
         self.assertEqual(sum(v == "IN_SCOPE" for v in status.values()),
-                         39 + 55 + len(self.DELIVERED_BY_005) + len(self.DELIVERED_BY_004))   # 002's 39, this task's 55, 005's and 004's so far
+                         39 + 55 + len(self.DELIVERED_BY_005) + len(self.DELIVERED_BY_004)
+                         + len(self.DELIVERED_BY_007))   # 002's 39, this task's 55, 005's, 004's and 007's so far
 
     def test_scenario_list_in_the_document(self):
         """The fault-injection scenario set of CT-TMO-07 is listed in LIFECYCLE.md in the order of the code."""

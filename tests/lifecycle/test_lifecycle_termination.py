@@ -308,6 +308,25 @@ class TestTerminationConformance(unittest.TestCase):
         self.assertEqual(e2.command(d)["reason_code"], "TERMINATION_UNCONFIRMED")
         self.assertEqual(e2.joint_state("joint-1", 301 + BOUND)["health_state"], "FAULTED")
 
+    def test_CT_TMO_12(self):
+        """At one clock reading, supplied backend inputs are applied before timer expiries, so a start confirmation and a deadline expiry at the same reading start the command."""
+        e = S.engine()
+        S.ready(e, t=0)
+        cid = e.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
+        e.feedback("joint-1", S.sample(0.0), 301)            # fresh feedback, so no feedback check interferes
+        e.execution_started(cid, "ref-" + cid, 301)        # the start, supplied at the reading where the deadline expires
+        e.tick(301)
+        c = e.command(cid)
+        self.assertEqual((c["state"], c["phase"]), ("RUNNING", "NONE"))
+        self.assertIsNone(c["termination"])
+        # negative control: the same reading with the expiry processed first starts the termination instead
+        e2 = S.engine()
+        S.ready(e2, t=0)
+        c2 = e2.submit(S.pos_cmd(0.5, deadline_ms=300), 1, **S.AUTH).command_id
+        e2.tick(301)
+        e2.execution_started(c2, "ref-" + c2, 301)
+        self.assertEqual((e2.command(c2)["state"], e2.command(c2)["phase"]), ("ACCEPTED", "TERMINATING"))
+
     def test_CT_TMO_11(self):
         """Reason selection: any STOP_REQUESTED gives STOPPED, otherwise CANCEL_REQUESTED; the first recorded of timeout and deadline wins."""
         # the selection rule over every ordered combination of one to three of the four causes
