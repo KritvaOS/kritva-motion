@@ -17,8 +17,11 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
 - the coverage value and the conformance IDs disagree, or the gap list of section 5 is not exactly the rows
   whose coverage is None or Cited only;
 - a test named as "path::test_name" does not exist;
-- the contract's Authority line does not name the annex, or does not defer exactly the entries of section 4 and the
-  entries of section 2 without an exercising ID, or the annex does not mark exactly those entries as deferred;
+- the contract's Authority line does not name the annex, or does not list as replaced exactly the entries with coverage
+  Replaced, or one of them is not an entry of section 4 (an apparent conflict that the Owner decided in favour of the
+  clauses), or the line does not defer exactly the entries of section 2 without an exercising ID, or the annex does not
+  mark exactly the replaced entries as replaced and the deferred ones as deferred (contract revision 12: the
+  implementation follows the clauses in all six conflicts since KOS-MOTION-007, so section 4 defers nothing);
 - the contract does not limit exactly the entries with coverage Partial to their normative part, or such an entry
   has no normative part that cites its conformance IDs, does not quote the plan text of each of them exactly, or names
   no informative or deferred part. (The quotation lets a reviewer compare statement and definition; the test cannot
@@ -41,7 +44,7 @@ TASKS = ROOT / "tasks"
 DEF_TABLE = re.compile(r"^\| (I-\d+) \|")
 DEF_PARA = re.compile(r"^\*\*(I-\d+) \(interpretation[^)]*\)\.\*\* ")
 REF = re.compile(r"\bI-(\d+)\b")
-COVERAGE = ("Exercised", "Partial", "Superseded", "Cited only", "None")
+COVERAGE = ("Exercised", "Partial", "Superseded", "Replaced", "Cited only", "None")
 INDEX_ROW = re.compile(r"^\| (I-\d+) \| (KOS-MOTION-\d{3}) \| `([^`:]+):(\d+)` \| ([^|]+) \| ([^|]+) \| (" + "|".join(COVERAGE) + r") \|$")
 GAP_ROW = re.compile(r"^\| (I-\d+) \| (KOS-MOTION-\d{3}) \| (None|Cited only) \| ([^|]+) \| ([^|]+) \|$")
 DETAIL = re.compile(r"^### (I-\d+) \((KOS-MOTION-\d{3})\)$")
@@ -151,10 +154,11 @@ def authority_line():
 
 
 def deferred_by_contract(authority, section):
-    """{(I-N, task)} that the Authority line defers for the given annex section (4 or 5)."""
-    m = re.search(rf"Deferred [^.:]*\(annex section {section}\)[^.:]*: ([^.]*)\.", authority)
+    """{(I-N, task)} that the Authority line defers for the given annex section (5), or replaces (4)."""
+    word = "Replaced" if section == 4 else "Deferred"
+    m = re.search(rf"{word} [^.:]*\(annex section {section}\)[^.:]*: ([^.]*)\.", authority)
     if m is None:
-        raise AssertionError(f"the Authority line has no sentence that defers the entries of annex section {section}")
+        raise AssertionError(f"the Authority line has no sentence for the entries of annex section {section}")
     return entries_by_task(m.group(1))
 
 
@@ -166,6 +170,11 @@ def conflict_entries():
             cell = line.split("|")[2]
             out |= {(f"I-{n}", re.search(r"KOS-MOTION-\d{3}", cell).group(0)) for n in REF.findall(cell)}
     return out
+
+
+def replaced_entries():
+    """The entries of section 2 that the implementation no longer follows (coverage Replaced)."""
+    return {(r["id"], r["task"]) for r in index_rows() if r["sec"] == 2 and r["cov"] == "Replaced"}
 
 
 def partial_entries():
@@ -264,32 +273,34 @@ class TestInterpretationAnnex(unittest.TestCase):
     def test_the_contract_names_the_annex_and_defers_the_open_entries(self):
         authority = authority_line()
         self.assertIn(f"]({ANNEX.name}) is part of this contract", authority)
-        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
+        replaced = replaced_entries()
+        self.assertTrue(replaced)
+        self.assertEqual(replaced - conflict_entries(), set(), "only an entry of section 4 is replaced")
+        self.assertNotRegex(authority, r"Deferred [^.:]*\(annex section 4\)", "section 4 defers nothing since revision 12")
+        for section, expected in ((4, replaced), (5, uncovered_entries())):
             with self.subTest(section=section):
                 self.assertTrue(expected)
                 self.assertEqual(deferred_by_contract(authority, section), expected)
 
     def test_the_two_i36_entries_are_told_apart(self):
-        """I-36 is defined by two tasks; only the KOS-MOTION-005 one is deferred. Naming the other one must not match."""
+        """I-36 is defined by two tasks; only the KOS-MOTION-005 one is replaced. Naming the other one must not match."""
         tasks = {}
         for ident, task in definitions()[0]:
             tasks.setdefault(ident, set()).add(task)
         self.assertEqual({i: t for i, t in tasks.items() if len(t) > 1}, {"I-36": {"KOS-MOTION-003", "KOS-MOTION-005"}})
-        authority = authority_line()
-        for section, expected in ((4, conflict_entries()), (5, uncovered_entries())):
-            with self.subTest(section=section):
-                self.assertIn(("I-36", "KOS-MOTION-005"), expected)
-                self.assertNotIn(("I-36", "KOS-MOTION-003"), expected)
-                wrong = deferred_by_contract(authority.replace("of KOS-MOTION-005", "of KOS-MOTION-003"), section)
-                self.assertEqual({i for i, _ in wrong}, {i for i, _ in expected}, "the same numbers")
-                self.assertNotEqual(wrong, expected, "but not the same entries")
+        authority, expected = authority_line(), replaced_entries()
+        self.assertIn(("I-36", "KOS-MOTION-005"), expected)
+        self.assertNotIn(("I-36", "KOS-MOTION-003"), expected)
+        wrong = deferred_by_contract(authority.replace("of KOS-MOTION-005", "of KOS-MOTION-003"), 4)
+        self.assertEqual({i for i, _ in wrong}, {i for i, _ in expected}, "the same numbers")
+        self.assertNotEqual(wrong, expected, "but not the same entries")
         with self.assertRaises(AssertionError):
             entries_by_task("I-36")
 
     def test_partial_entries_are_normative_only_in_their_exercised_part(self):
         authority, partial = authority_line(), partial_entries()
         self.assertTrue(partial)
-        self.assertEqual(partial & (conflict_entries() | uncovered_entries()), set())
+        self.assertEqual(partial & (replaced_entries() | uncovered_entries()), set())
         m = re.search(r"Normative only in the normative part [^.:]*\(coverage Partial\): ([^.]*)\. "
                       r"Their informative and deferred parts are not normative\.", authority)
         self.assertIsNotNone(m, "the sentence that limits the Partial entries")
@@ -321,11 +332,10 @@ class TestInterpretationAnnex(unittest.TestCase):
                     self.assertEqual(CT.findall(entry.get(part, "")), [], f"{part}: no conformance ID exercises it")
 
     def test_exactly_the_deferred_entries_are_marked_deferred(self):
-        conflicts, uncovered = conflict_entries(), uncovered_entries()
-        expected = {}
-        for key in conflicts | uncovered:
-            where = [name for name, keys in (("section 4", conflicts), ("section 5", uncovered)) if key in keys]
-            expected[key] = [f"- Normative effect: none, deferred ({' and '.join(where)})"]
+        replaced, uncovered = replaced_entries(), uncovered_entries()
+        self.assertEqual(replaced & uncovered, set())
+        expected = {key: ["- Normative effect: none, replaced (section 4)"] for key in replaced}
+        expected.update({key: ["- Normative effect: none, deferred (section 5)"] for key in uncovered})
         marked, cur = {}, None
         for line in ANNEX.read_text(encoding="utf-8").splitlines():
             m = DETAIL.match(line)
