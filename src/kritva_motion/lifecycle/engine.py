@@ -1176,7 +1176,9 @@ class LifecycleEngine:
         the start) while a movement or a pending HOLD is RUNNING and not terminating raises the joint
         fault FEEDBACK_LOST when feedback is required and requests a controlled stop through it, or
         otherwise the degradation reason FEEDBACK_OPTIONAL_UNAVAILABLE; the command continues. The
-        parameters are those of the running command's own version (_monitor_cfg, KOS-MOTION-007 PR-03)."""
+        parameters are those of the running command's own version (_monitor_cfg, KOS-MOTION-007 PR-03).
+        A HOLDING joint with no command open on it is checked the same way under the active version: its
+        loss raises FEEDBACK_LOST, and the fault asks for the stop (KOS-MOTION-007 PR-04)."""
         j, cfg = self._joints[jid], self._monitor_cfg(jid)
         status = self._feedback_status(jid, now_ms)
         if status == "VALID":
@@ -1188,8 +1190,12 @@ class LifecycleEngine:
         running = [x for x in self._commands.values() if x.joint_id == jid and x.operation in SLOT_OPERATIONS
                    and x.state == "RUNNING" and x.term is None]
         if not running:
-            return
-        if status == "MISSING" and now_ms - min(x.started_ms for x in running) <= cfg["max_feedback_age_ms"]:
+            # a HOLDING joint with no running command is monitored too, under the active version (contract 9.5,
+            # 11.5 and 13.4, revision 8; KOS-MOTION-007 PR-04); a fault or a termination already open there decides
+            busy = any(x.joint_id == jid and x.state not in m.TERMINAL_STATES for x in self._commands.values())
+            if j.control_state != "HOLDING" or busy:
+                return
+        elif status == "MISSING" and now_ms - min(x.started_ms for x in running) <= cfg["max_feedback_age_ms"]:
             return
         if cfg.get("feedback_required") is True:
             if not any(f["state"] == "ACTIVE" and f["code"] == "FEEDBACK_LOST" for f in j.faults):

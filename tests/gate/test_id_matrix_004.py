@@ -17,7 +17,7 @@ MANIFEST = ROOT / "tests" / "manifest" / "conformance_manifest.json"
 ROW = re.compile(r"^\| (CT-[A-Z]+-\d+) \| ([A-Z_]+) \| [^|]* \| .* \| ([^|]+) \| ([^|]+) \| (PR-0[2-6]|-) \|$")
 # IDs added to the plan after this task was drafted (plan revision 5, contract revision 8, Owner decision of
 # 2026-12-31). They are DEFERRED until a later task writes their tests, and are not rows of this task's matrix.
-ADDED_LATER = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09"}
+ADDED_LATER = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09", "CT-FB-07"}
 DELIVERY_PRS = {"PR-02", "PR-03", "PR-04", "PR-05", "PR-06"}
 
 
