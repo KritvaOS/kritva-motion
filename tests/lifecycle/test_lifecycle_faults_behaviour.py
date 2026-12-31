@@ -217,8 +217,23 @@ class TestFaultPropagation(unittest.TestCase):
         c = clear(e, fa, 4, defer_dispatch=True).command_id
         s = e.submit(S.stop_cmd(), 5, **S.AUTH)
         self.assertTrue(s.admission.accepted, s.admission)
-        self.assertEqual(e.command(c)["state"], "ACCEPTED")
+        # the STOP's termination interrupts the pending CLEAR_FAULT (contract 13.6, revision 10; KOS-MOTION-007 PR-02)
+        self.assertEqual((e.command(c)["state"], e.command(c)["reason_code"]), ("FAILED", "CLEAR_FAULT_INTERRUPTED"))
         self.assertEqual(e.command(s.command_id)["references"], s.command_id)   # the STOP did not join the CLEAR_FAULT
+
+    def test_a_termination_on_another_joint_does_not_interrupt_a_pending_clear_fault(self):
+        e = S.engine()
+        S.ready(e, t=1)
+        e.joint_fault("joint-1", "TRACKING_ERROR", 2)
+        fa = e.faults("joint-1")[0]["fault_id"]
+        stopped(e, 3)
+        e.feedback("joint-1", S.sample(0.0), 4)
+        c = clear(e, fa, 4, defer_dispatch=True).command_id
+        S.ready(e, "joint-p", t=4)
+        self.assertTrue(e.submit(S.stop_cmd("joint-p"), 5, **S.AUTH).admission.accepted)
+        self.assertEqual(e.command(c)["state"], "ACCEPTED")
+        e.dispatch(c, 5)
+        self.assertEqual((e.command(c)["state"], e.command(c)["reason_code"]), ("COMPLETED", "FAULT_CLEARED"))
 
     def test_a_fault_ends_a_pending_clear_fault_of_that_joint_only(self):
         e = S.engine()

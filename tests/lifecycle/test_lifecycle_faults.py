@@ -798,7 +798,7 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual(e2.joint_state("joint-1", 3)["health_state"], "FAULTED")
 
     def test_CT_FLT_22(self):
-        """CLEAR_FAULT race: accepted, then a new fault or termination begins before application; it ends FAILED with the new fault code and neither fault is cleared."""
+        """CLEAR_FAULT race: accepted, then a new fault or termination begins before application; it ends FAILED with the new fault code, or FAILED(CLEAR_FAULT_INTERRUPTED) when a termination begins with no new fault, and neither fault is cleared."""
         def prepared():
             e = S.engine()
             S.ready(e, t=1)
@@ -821,26 +821,30 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual(e.joint_state("joint-1", 6)["fault_ids"], [fa, fb["fault_id"]])
         self.assertEqual([x["reason"] for x in e.dispatch(cid, 7).ignored], ["terminal"])      # applying it later changes nothing
         self.assertEqual([f["state"] for f in e.faults("joint-1")], ["ACTIVE", "ACTIVE"])
-        # a termination begins in the window: nothing is cleared while it is outstanding
+        # a termination begins in the window: the CLEAR_FAULT ends FAILED(CLEAR_FAULT_INTERRUPTED) when it begins and is
+        # never applied later (KOS-MOTION-007 PR-02, contract 13.4 and 13.6, revision 10)
         e, fa, cid = prepared()
         s2 = e.submit(S.stop_cmd(), 6, **S.AUTH).command_id
-        r = e.dispatch(cid, 7)
-        self.assertEqual([x["reason"] for x in r.ignored], ["precondition_not_met:FAULT_NOT_CLEARABLE"])
-        self.assertEqual((e.command(cid)["state"], e.faults("joint-1")[0]["state"]), ("ACCEPTED", "ACTIVE"))
+        self.assertEqual(states(e, cid), [("FAILED", "CLEAR_FAULT_INTERRUPTED")])
+        self.assertEqual([x["reason"] for x in e.dispatch(cid, 7).ignored], ["terminal"])
+        self.assertEqual(e.faults("joint-1")[0]["state"], "ACTIVE")
         e.tick(6 + BOUND)                                                       # the termination is never confirmed
-        self.assertEqual(states(e, s2), [("FAILED", "TERMINATION_UNCONFIRMED")])
-        self.assertEqual(states(e, cid), [("FAILED", "TERMINATION_UNCONFIRMED")])             # the new fault's code
+        self.assertEqual(states(e, s2, cid), [("FAILED", "TERMINATION_UNCONFIRMED"), ("FAILED", "CLEAR_FAULT_INTERRUPTED")])
         self.assertEqual([(f["code"], f["state"]) for f in e.faults("joint-1")],
-                         [("TRACKING_ERROR", "ACTIVE"), ("TERMINATION_UNCONFIRMED", "ACTIVE")])
+                         [("TRACKING_ERROR", "ACTIVE"), ("TERMINATION_UNCONFIRMED", "ACTIVE")])   # neither fault is cleared
         self.assertEqual(e.joint_state("joint-1", 6 + BOUND)["health_state"], "FAULTED")
-        # the same window with a termination that is confirmed: no new fault, so it is applied afterwards
+        # the same window with a termination that is confirmed: still not applied afterwards; a new CLEAR_FAULT clears it
         e, fa, cid = prepared()
         s3 = e.submit(S.stop_cmd(), 6, **S.AUTH).command_id
         confirm(e, s3, 7)
         fresh(e, 8)
-        e.dispatch(cid, 8)
-        self.assertEqual(states(e, cid), [("COMPLETED", "FAULT_CLEARED")])
-        self.assertEqual([f["state"] for f in e.faults("joint-1")], ["CLEARED"])
+        self.assertEqual([x["reason"] for x in e.dispatch(cid, 8).ignored], ["terminal"])
+        self.assertEqual((states(e, cid), [f["state"] for f in e.faults("joint-1")]),
+                         ([("FAILED", "CLEAR_FAULT_INTERRUPTED")], ["ACTIVE"]))
+        again = clear(e, fa, 8, defer_dispatch=True).command_id
+        e.dispatch(again, 9)                                                     # a deferred CLEAR_FAULT applied later
+        self.assertEqual((states(e, again), [f["state"] for f in e.faults("joint-1")]),
+                         ([("COMPLETED", "FAULT_CLEARED")], ["CLEARED"]))
 
     def test_CT_TMO_08(self):
         """A fault during TERMINATING: the bound is not restarted, all causes are recorded, confirmed termination gives FAILED with the fault code, unconfirmed gives FAILED(TERMINATION_UNCONFIRMED)."""

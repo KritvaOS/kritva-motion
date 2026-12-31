@@ -659,11 +659,20 @@ class LifecycleEngine:
                   "outcome": "PENDING", "backend_accepted_ms": None}
         self._append_cause(c, cause, now_ms, utc, res, fault)
         self._set_phase(c, "TERMINATING", utc, res)
+        self._interrupt_clears(c.joint_id, now_ms, utc, res)
         req = {"op": "request_termination", "command_id": c.command_id,
                "backend_reference": c.backend_reference, "cause": cause}
         if fault is not None:
             req["fault_id"] = fault["fault_id"]
         res.requests.append(req)
+
+    def _interrupt_clears(self, jid, now_ms, utc, res):
+        """A termination begins on the joint: every CLEAR_FAULT accepted there and not yet applied ends
+        FAILED(CLEAR_FAULT_INTERRUPTED) and clears nothing (contract 13.4 and 13.6, revision 10;
+        KOS-MOTION-007 PR-02). One that a new fault already ended keeps that fault's code (_add_fault)."""
+        for x in list(self._commands.values()):
+            if x.operation == "CLEAR_FAULT" and x.joint_id == jid and x.state not in m.TERMINAL_STATES:
+                self._move(x, "FAILED", "CLEAR_FAULT_INTERRUPTED", now_ms, utc, "TERMINATION_BEGAN", res)
 
     def _append_cause(self, c, cause, now_ms, utc, res, fault=None):
         entry = {"cause": cause, "at": utc, "monotonic_ms": now_ms}
@@ -1184,9 +1193,10 @@ class LifecycleEngine:
     def _apply_clear(self, c, now_ms, utc, res):
         """Apply an accepted CLEAR_FAULT atomically (interpretation I-33). A fault raised after the
         acceptance already ended it FAILED with that fault's code (_add_fault). Here every precondition
-        of 13.6 is evaluated again at this reading by the same admission steps; if one no longer holds
-        (a termination began, the control state is UNKNOWN, ...) nothing is cleared, the input is
-        ignored and recorded, and the command stays pending. Otherwise exactly the identified fault is
+        of 13.6 is evaluated again at this reading by the same admission steps; a termination that began
+        after the acceptance already ended it FAILED(CLEAR_FAULT_INTERRUPTED) (_interrupt_clears). If
+        another precondition no longer holds (the control state is UNKNOWN, ...) nothing is cleared,
+        the input is ignored and recorded, and the command stays pending. Otherwise exactly the identified fault is
         cleared, the command passes through RUNNING at this instant (I-3) and is COMPLETED(FAULT_CLEARED),
         and the health returns to READY, or to DEGRADED, only when no other fault remains."""
         j = self._joints[c.joint_id]

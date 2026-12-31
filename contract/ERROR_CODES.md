@@ -1,6 +1,6 @@
 # Motion Error and Reason Codes v0.1.0-draft
 
-Status: DRAFT, part of contract revision 8 (revision 8 states the meaning of `BACKEND_REJECTED_DISPATCH` and `FEEDBACK_LOST` more fully; no code added or removed since revision 5). Contract section 21 lists the codes of section 1 as a closed list for the next contract version. Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
+Status: DRAFT, part of contract revision 10 (revision 10 adds the `FAILED` reason `CLEAR_FAULT_INTERRUPTED`; revision 8 stated the meaning of `BACKEND_REJECTED_DISPATCH` and `FEEDBACK_LOST` more fully). Contract section 21 lists the codes of section 1 as a closed list for the next contract version. Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
 
 Retryable means a client may resubmit later without changing the request: it says nothing about whether doing so is safe. Clients decide by the code, never by the message text.
 
@@ -82,6 +82,7 @@ Every transition is recorded with a `reason_code`.
 | `BACKEND_COMMUNICATION_LOSS` | Backend communication lost |
 | `BACKEND_EXECUTION_FAILURE` | Backend reported an execution failure |
 | `INTERNAL_ERROR` | Motion internal error; the joint is faulted |
+| `CLEAR_FAULT_INTERRUPTED` | A `CLEAR_FAULT` was accepted, and a termination began on its joint with no new fault before it was applied; nothing is cleared (contract 13.4, 13.6) |
 
 ## 3. Fault codes
 
