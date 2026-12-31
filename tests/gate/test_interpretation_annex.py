@@ -9,7 +9,8 @@ I-36 is defined twice (KOS-MOTION-003 and KOS-MOTION-005). The test fails when
   one that the task records do not define, or a task file refers to an I-number that no task record defines;
 - an index row's source file and line do not hold that definition, or the quoted text of a detail entry is not
   the text of the definition, or a detail entry is missing or repeated;
-- a row of section 2 is outside I-1 to I-44 or a row of section 3 is inside it;
+- a row of section 2 is outside I-1 to I-46 or a row of section 3 is inside it (I-45 and I-46 joined section 2 in
+  contract revision 8, Owner decision of 2026-12-31);
 - a conformance ID cited in the annex is not in contract/CONFORMANCE_TEST_PLAN.md, or one cited as exercising an
   interpretation is not IN_SCOPE in tests/manifest/conformance_manifest.json;
 - an ID marked "(PROPOSED)" already exists in the plan or the manifest, or is proposed twice;
@@ -214,7 +215,7 @@ class TestInterpretationAnnex(unittest.TestCase):
         for r in index_rows():
             with self.subTest(interpretation=r["id"], task=r["task"]):
                 self.assertIn(r["sec"], (2, 3))
-                self.assertEqual(r["sec"] == 2, num(r["id"]) <= 44)
+                self.assertEqual(r["sec"] == 2, num(r["id"]) <= 46)
 
     def test_cited_conformance_ids_exist_and_exercising_ones_are_in_scope(self):
         text = ANNEX.read_text(encoding="utf-8")

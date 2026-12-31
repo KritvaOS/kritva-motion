@@ -1,6 +1,6 @@
 # Motion Error and Reason Codes v0.1.0-draft
 
-Status: DRAFT, part of contract revision 7 (no code changed since revision 5). Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
+Status: DRAFT, part of contract revision 8 (revision 8 states the meaning of `BACKEND_REJECTED_DISPATCH` and `FEEDBACK_LOST` more fully; no code added or removed since revision 5). Contract section 21 lists the codes of section 1 as a closed list for the next contract version. Referenced by [MOTION_CONTRACT.md](MOTION_CONTRACT.md), which is normative. Codes are stable strings; changing the meaning of a code is a MAJOR contract change.
 
 Retryable means a client may resubmit later without changing the request: it says nothing about whether doing so is safe. Clients decide by the code, never by the message text.
 
@@ -74,8 +74,8 @@ Every transition is recorded with a `reason_code`.
 | `DEADLINE_EXPIRED` | Execution did not start before the deadline; if already dispatched, after termination was confirmed |
 | `EXECUTION_TIMEOUT` | Execution timeout expired and termination was confirmed |
 | `TERMINATION_UNCONFIRMED` | Termination was accepted by the backend but not confirmed within `termination_confirm_timeout_ms` (the bound is not restarted by later causes); the joint is faulted and its control state is `UNKNOWN`. Also the reason for a `STOP` that could not be confirmed |
-| `BACKEND_REJECTED_DISPATCH` | Backend refused to start execution, or refused a `STOP` before accepting a termination attempt |
-| `FEEDBACK_LOST` | Required feedback lost during execution |
+| `BACKEND_REJECTED_DISPATCH` | Dispatch was refused: the backend refused to start execution, Motion's own capability check refused to send an operation the backend does not declare (17.3; nothing reaches the backend), or the backend refused a `STOP` before accepting a termination attempt |
+| `FEEDBACK_LOST` | Required feedback lost during execution or while the joint is `HOLDING` (contract 9.5, 11.5) |
 | `TRACKING_ERROR` | Joint fault: measured motion deviates beyond the configured bound |
 | `JOINT_LIMIT_VIOLATION` | Joint fault: measured value outside configured limits |
 | `BACKEND_UNAVAILABLE` | Backend became unavailable |

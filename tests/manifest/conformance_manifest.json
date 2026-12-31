@@ -777,6 +777,30 @@
       "status": "IN_SCOPE",
       "contract_sections": "13.6",
       "test": "test_conformance.TestConformance.test_CT_FLT_23"
+    },
+    {
+      "id": "CT-TMO-12",
+      "status": "DEFERRED",
+      "contract_sections": "10.1, 10.3, 10.4, 12.2",
+      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+    },
+    {
+      "id": "CT-CMP-04",
+      "status": "DEFERRED",
+      "contract_sections": "10.6, 12.2",
+      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+    },
+    {
+      "id": "CT-BE-08",
+      "status": "DEFERRED",
+      "contract_sections": "17.7",
+      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
+    },
+    {
+      "id": "CT-BE-09",
+      "status": "DEFERRED",
+      "contract_sections": "13.4, 17.4",
+      "reason": "Added in plan revision 5 (contract revision 8, Owner decision of 2026-12-31). No test is mapped yet; the test is written under a task (proposed: KOS-MOTION-007)."
     }
   ]
 }
