@@ -99,6 +99,21 @@ class TestConfigurationConformance(unittest.TestCase):
         self.assertEqual(e.command(r2.command_id)["state"], "RUNNING")     # 5000 ms window not yet over
         e.terminate(r2.command_id, "CANCEL_REQUESTED", 310)
         self.assertEqual(e.command(r2.command_id)["termination"]["bound_ms"], 7000)
+        # KOS-MOTION-007 PR-03 (contract 3.3, 11.5): joint-level monitoring of a running command reads the version the
+        # command was admitted under, not one activated later
+        for later_age, later_required in ((5000, True), (200, False)):
+            with self.subTest(version_2_max_feedback_age_ms=later_age, version_2_feedback_required=later_required):
+                e3, reg3 = active("1", max_feedback_age_ms=200, feedback_required=True)
+                S.ready(e3, t=1)
+                x = e3.submit(S.vel_cmd(0.1), 1, **S.AUTH).command_id
+                e3.execution_started(x, e3.command(x)["backend_reference"], 2)
+                e3.feedback("joint-1", S.sample(0.0), 2)
+                rec = reg3.activate(cfg("2", max_feedback_age_ms=later_age, feedback_required=later_required), 3,
+                                    permission_granted=True)
+                self.assertEqual(rec["outcome"], "ACTIVATED")
+                e3.tick(2 + 250)                                     # stale under version 1 (200 ms)
+                self.assertEqual([f["code"] for f in e3.faults("joint-1")], ["FEEDBACK_LOST"])
+                self.assertEqual(e3.command(x)["termination"]["causes"][0]["cause"], "FAULT")
 
     def test_earlier_command_keeps_its_termination_bound(self):
         e, reg = active("1", termination_confirm_timeout_ms=1000)
