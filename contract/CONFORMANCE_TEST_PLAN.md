@@ -1,6 +1,6 @@
 # Motion Contract Conformance Test Plan v0.1.0-draft
 
-Task: KOS-MOTION-001. Status: DRAFT revision 5 (revision 5, part of contract revision 8, adds four IDs in section 12b). This is a verification plan, not an implementation. No test in this plan exists as code, `make test-unit`, `make test-integration` and `make test-regression` stay NOT_IMPLEMENTED (exit 3) and are never counted as a pass. The runtime, simulator and test code belong to later tasks proposed through kritva-program.
+Task: KOS-MOTION-001. Status: DRAFT revision 6 (revision 6, part of contract revision 10, states the `CLEAR_FAULT_INTERRUPTED` outcome in CT-FLT-22; revision 5, part of contract revision 8, added four IDs in section 12b). This is a verification plan, not an implementation. No test in this plan exists as code, `make test-unit`, `make test-integration` and `make test-regression` stay NOT_IMPLEMENTED (exit 3) and are never counted as a pass. The runtime, simulator and test code belong to later tasks proposed through kritva-program.
 
 Evidence from these tests is software evidence. It is never physical or safety validation (contract section 2.2).
 
@@ -203,7 +203,7 @@ Test IDs are stable. "Contract" gives the section under test; "AC" the acceptanc
 | CT-FLT-19 | A newly connected joint is `UNKNOWN` and `READY` with no fault record; no fault is created and `CLEAR_FAULT` is not needed | 13.9 | AC-003 |
 | CT-FLT-20 | Recovery of an `UNKNOWN` joint without a fault record by a fresh authoritative status report, and separately by a confirmed `STOP`; a stale, partial or ambiguous report leaves it `UNKNOWN` | 13.9 | AC-003 |
 | CT-FLT-21 | A status report on a `FAULTED` and `UNKNOWN` joint can establish control state but never clears the fault; only `CLEAR_FAULT` does | 13.9, 13.6 | AC-003 |
-| CT-FLT-22 | `CLEAR_FAULT` race: accepted, then a new fault or termination begins before application; it ends `FAILED` with the new fault code and neither fault is cleared | 13.4, 13.6 | AC-003 |
+| CT-FLT-22 | `CLEAR_FAULT` race: accepted, then a new fault or termination begins before application; it ends `FAILED` with the new fault code, or `FAILED(CLEAR_FAULT_INTERRUPTED)` when a termination begins with no new fault, and neither fault is cleared | 13.4, 13.6 | AC-003 |
 | CT-FLT-23 | `CLEAR_FAULT` referencing a joint with no fault record or an unknown `fault_id` is rejected `FAULT_NOT_FOUND` | 13.6 | AC-003 |
 
 ## 12b. Added in revision 5 (Owner decision of 2026-12-31)
