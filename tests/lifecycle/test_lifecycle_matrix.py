@@ -91,7 +91,7 @@ class TestTransitionMatrix(unittest.TestCase):
 
     # IDs added to the plan after this matrix (plan revision 5, contract revision 8) and delivered by KOS-MOTION-007
     # PR-05. They are not rows of this matrix; they only add to the IN_SCOPE count.
-    DELIVERED_BY_007 = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09"}
+    DELIVERED_BY_007 = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09", "CT-FB-07"}
 
     def test_id_matrix_decisions_against_the_manifest(self):
         """ID_MATRIX.md (the owner-confirmed classification) and the manifest agree for every ID: a target is

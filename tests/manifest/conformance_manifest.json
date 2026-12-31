@@ -805,6 +805,13 @@
       "contract_sections": "13.4, 17.4",
       "test": "test_driver.TestAdvisoryStop.test_CT_BE_09",
       "note": "Added in plan revision 5 (contract revision 8); test written under KOS-MOTION-007 PR-05."
+    },
+    {
+      "id": "CT-FB-07",
+      "status": "IN_SCOPE",
+      "contract_sections": "9.5, 11.5, 13.4",
+      "test": "test_lifecycle_faults.TestFaultConformance.test_CT_FB_07",
+      "note": "Added in plan revision 7 (contract revision 8, 9.5 and 11.5); KOS-MOTION-007 PR-04. Software evidence only: the loss is a supplied stale or invalid sample, never a physical measurement."
     }
   ]
 }

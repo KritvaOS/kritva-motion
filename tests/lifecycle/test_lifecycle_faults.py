@@ -146,6 +146,43 @@ class TestFaultConformance(unittest.TestCase):
         self.assertEqual(e2.joint_state("joint-1", 202)["health_state"], "DEGRADED")
         self.assertEqual(e2.command(m2)["state"], "RUNNING")
 
+    def test_CT_FB_07(self):
+        """Loss of required feedback on a `HOLDING` joint with no running command raises `FEEDBACK_LOST`: a stop is requested, health becomes `FAULTED` and a fault event is published; with optional feedback the joint becomes `DEGRADED`."""
+        def held(e):
+            S.ready(e, t=1)
+            r = e.submit(S.hold_cmd(), 1, **S.AUTH)
+            e.execution_started(r.command_id, "ref-" + r.command_id, 1)
+            e.hold_confirmed(r.command_id, "ref-" + r.command_id, 1)
+            self.assertEqual(states(e, r.command_id), [("COMPLETED", "HOLD_ENGAGED")])
+            self.assertEqual(e.joint_state("joint-1", 1)["control_state"], "HOLDING")
+        e = S.engine()                                                 # feedback_required true, max_feedback_age_ms 200
+        held(e)
+        self.assertEqual(e.tick(200).requests, [])                     # still fresh: nothing happens
+        self.assertEqual(e.faults("joint-1"), [])
+        r = e.tick(250)                                                # stale: the joint fault of 11.5
+        self.assertEqual([f["code"] for f in e.faults("joint-1")], ["FEEDBACK_LOST"])
+        self.assertEqual([(q["op"], q["cause"]) for q in r.requests], [("request_termination", "FAULT")])
+        self.assertIn("JOINT_FAULT_RAISED", [ev["event_type"] for ev in r.events])
+        self.assertEqual(e.joint_state("joint-1", 250)["health_state"], "FAULTED")
+        e.tick(400)                                                    # raised once, not again on every reading
+        self.assertEqual([f["code"] for f in e.faults("joint-1")], ["FEEDBACK_LOST"])
+        # invalid feedback counts as lost at once
+        e2 = S.engine()
+        held(e2)
+        e2.feedback("joint-1", S.sample(0.0, validity="INVALID"), 5)
+        self.assertEqual([f["code"] for f in e2.faults("joint-1")], ["FEEDBACK_LOST"])
+        # with optional feedback the joint is DEGRADED, not faulted
+        e3 = S.engine_optional_feedback()
+        held(e3)
+        e3.tick(250)
+        snap = e3.joint_state("joint-1", 250)
+        self.assertEqual((e3.faults("joint-1"), snap["health_state"], snap["control_state"]), ([], "DEGRADED", "HOLDING"))
+        # an IDLE joint without readings is not faulted: the clause is about a held joint
+        e4 = S.engine()
+        S.ready(e4, t=1)
+        e4.tick(250)
+        self.assertEqual(e4.faults("joint-1"), [])
+
     def test_CT_FB_06(self):
         """is_current is true only when feedback is valid and fresh."""
         e = S.engine()
