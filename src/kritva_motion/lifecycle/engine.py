@@ -172,6 +172,16 @@ class LifecycleEngine:
         """The per-joint parameters of the configuration version a command was admitted under."""
         return self._configs[c.config_version][2][c.joint_id]
 
+    def _monitor_cfg(self, jid):
+        """The per-joint parameters that joint-level monitoring reads (feedback age, `feedback_required`,
+        the loss check of 11.5 and a status report's age limit): those of the version that the command
+        occupying the joint was admitted under, so a later activation never changes how a running command
+        is monitored (contract 3.3, 3.4; KOS-MOTION-007 PR-03). With no such command, the active version."""
+        for x in self._commands.values():
+            if x.joint_id == jid and x.operation in SLOT_OPERATIONS and x.state not in m.TERMINAL_STATES:
+                return self._cfg_of(x)
+        return self._joint_cfg[jid]
+
     def active_configuration_version(self):
         return None if self._config is None else self._config["config_version"]
 
@@ -243,7 +253,7 @@ class LifecycleEngine:
         if rec["validity"] != "VALID":
             return "INVALID"
         age = now_ms - rec["received_ms"]
-        return "VALID" if 0 <= age <= self._joint_cfg[jid]["max_feedback_age_ms"] else "STALE"
+        return "VALID" if 0 <= age <= self._monitor_cfg(jid)["max_feedback_age_ms"] else "STALE"
 
     def joint_state(self, joint_id, now_ms):
         """The joint record of contract 13.2 and 13.5 (the motion-joint-state schema), as plain data.
@@ -562,7 +572,7 @@ class LifecycleEngine:
         elif j.control_state != "UNKNOWN":
             self._ignore(res, "status_report", None, "state_already_established", now_ms)
         elif (control_state not in ("IDLE", "ACTIVE", "HOLDING") or not _number(age_ms) or age_ms < 0
-              or age_ms > self._joint_cfg[joint_id]["max_feedback_age_ms"]):
+              or age_ms > self._monitor_cfg(joint_id)["max_feedback_age_ms"]):
             self._ignore(res, "status_report", None, "partial_ambiguous_or_stale", now_ms)
         else:
             self._set_control(joint_id, control_state, "STATUS_REPORT", now_ms)
@@ -1165,8 +1175,9 @@ class LifecycleEngine:
         valid (INVALID at once; STALE once older than max_feedback_age_ms; MISSING once that long after
         the start) while a movement or a pending HOLD is RUNNING and not terminating raises the joint
         fault FEEDBACK_LOST when feedback is required and requests a controlled stop through it, or
-        otherwise the degradation reason FEEDBACK_OPTIONAL_UNAVAILABLE; the command continues."""
-        j, cfg = self._joints[jid], self._joint_cfg[jid]
+        otherwise the degradation reason FEEDBACK_OPTIONAL_UNAVAILABLE; the command continues. The
+        parameters are those of the running command's own version (_monitor_cfg, KOS-MOTION-007 PR-03)."""
+        j, cfg = self._joints[jid], self._monitor_cfg(jid)
         status = self._feedback_status(jid, now_ms)
         if status == "VALID":
             if "FEEDBACK_OPTIONAL_UNAVAILABLE" in j.degradation:
