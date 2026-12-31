@@ -1,6 +1,6 @@
 # Motion Contract Conformance Test Plan v0.1.0-draft
 
-Task: KOS-MOTION-001. Status: DRAFT revision 4. This is a verification plan, not an implementation. No test in this plan exists as code, `make test-unit`, `make test-integration` and `make test-regression` stay NOT_IMPLEMENTED (exit 3) and are never counted as a pass. The runtime, simulator and test code belong to later tasks proposed through kritva-program.
+Task: KOS-MOTION-001. Status: DRAFT revision 5 (revision 5, part of contract revision 8, adds four IDs in section 12b). This is a verification plan, not an implementation. No test in this plan exists as code, `make test-unit`, `make test-integration` and `make test-regression` stay NOT_IMPLEMENTED (exit 3) and are never counted as a pass. The runtime, simulator and test code belong to later tasks proposed through kritva-program.
 
 Evidence from these tests is software evidence. It is never physical or safety validation (contract section 2.2).
 
@@ -206,14 +206,25 @@ Test IDs are stable. "Contract" gives the section under test; "AC" the acceptanc
 | CT-FLT-22 | `CLEAR_FAULT` race: accepted, then a new fault or termination begins before application; it ends `FAILED` with the new fault code and neither fault is cleared | 13.4, 13.6 | AC-003 |
 | CT-FLT-23 | `CLEAR_FAULT` referencing a joint with no fault record or an unknown `fault_id` is rejected `FAULT_NOT_FOUND` | 13.6 | AC-003 |
 
+## 12b. Added in revision 5 (Owner decision of 2026-12-31)
+
+Each ID below is DEFERRED in the manifest until its test exists; the IDs come from the gap list of Annex A section 5.
+
+| ID | Test | Contract | AC |
+|---|---|---|---|
+| CT-TMO-12 | At one clock reading, supplied backend inputs are applied before timer expiries, so a start confirmation and a deadline expiry at the same reading start the command | 10.1, 10.3, 10.4, 12.2 | AC-003 |
+| CT-CMP-04 | A command with an outstanding termination is not completed by `duration_ms` or by settling feedback; the termination attempt decides its end | 10.6, 12.2 | AC-003 |
+| CT-BE-08 | Every output of the S1 simulator is marked simulated, and the marker reaches the driver trace | 17.7 | AC-005 |
+| CT-BE-09 | A stop that the engine asks for with no command is sent with a reference of the driver's own when controlled stop is declared, is not reported as a loss of the backend, and its answer changes no command or joint state | 13.4, 17.4 | AC-005 |
+
 ## 13. Traceability
 
 | AC | Tests |
 |---|---|
 | AC-001 | CT-SCH-04, CT-LC-01 to CT-LC-06 |
 | AC-002 | CT-SCH-01, 02, 07, CT-VAL-01 to 14, CT-CFG-01 to 08 |
-| AC-003 | CT-SCH-03, 05, 06, 08, 09, CT-LC-07, 08, CT-ARB-01 to 16, CT-TMO-01 to 11, CT-FB-01 to 06, CT-CMP-01 to 03, CT-FLT-01 to 23, CT-EV-01 to 05 |
+| AC-003 | CT-SCH-03, 05, 06, 08, 09, CT-LC-07, 08, CT-ARB-01 to 16, CT-TMO-01 to 12, CT-FB-01 to 06, CT-CMP-01 to 04, CT-FLT-01 to 23, CT-EV-01 to 05 |
 | AC-004 | Review of contract sections 2.2 and 17.7 by the safety reviewer; no automated test can show safety |
-| AC-005 | CT-BE-01 to 07, CT-AUTH-03 (no transport or identity-system details in the contract) |
+| AC-005 | CT-BE-01 to 09, CT-AUTH-03 (no transport or identity-system details in the contract) |
 
 Tests for idempotency, authorization and history (CT-ID, CT-AUTH, CT-HIS, CT-EV) support requirements proposed as additional acceptance criteria in `tasks/KOS-MOTION-001/AC_AMENDMENT_PROPOSALS.md`.

@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MATRIX = ROOT / "tasks" / "KOS-MOTION-005" / "ID_MATRIX.md"
 MANIFEST = ROOT / "tests" / "manifest" / "conformance_manifest.json"
 ROW = re.compile(r"^\| (CT-[A-Z]+-\d+) \| ([A-Z_]+) \| [^|]* \| .* \| ([^|]+) \| ([^|]+) \| (PR-0[2-6]|-) \|$")
+# IDs added to the plan after this task was drafted (plan revision 5, contract revision 8, Owner decision of
+# 2026-12-31). They are DEFERRED until a later task writes their tests, and are not rows of this task's matrix.
+ADDED_LATER = {"CT-TMO-12", "CT-CMP-04", "CT-BE-08", "CT-BE-09"}
 DELIVERY_PRS = {"PR-02", "PR-03", "PR-04", "PR-05", "PR-06"}
 # IDs this matrix left OUT_OF_SCOPE "(candidate KOS-MOTION-004)" that KOS-MOTION-004 has delivered; its own
 # ID_MATRIX.md and tests/gate/test_id_matrix_004.py carry them. Each KOS-MOTION-004 pull request adds its IDs.
@@ -49,7 +52,8 @@ class TestIdMatrix005(unittest.TestCase):
 
     def test_every_manifest_id_that_is_not_in_scope_is_in_the_matrix(self):
         rows, _ = matrix_rows()
-        missing = sorted(i for i, s in manifest_status().items() if s != "IN_SCOPE" and i not in rows)
+        missing = sorted(i for i, s in manifest_status().items()
+                         if s != "IN_SCOPE" and i not in rows and i not in ADDED_LATER)
         self.assertEqual(missing, [])
 
     def test_an_id_that_is_in_scope_now_is_a_target_of_a_delivery_pr(self):

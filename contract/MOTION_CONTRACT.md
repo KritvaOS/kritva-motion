@@ -1,8 +1,8 @@
 # Kritva Motion Contract v0.1.0-draft
 
 Task: KOS-MOTION-001 (approved by the owner in chat on 2026-11-02)
-Status: DRAFT revision 7 (revision 6 plus the reference to Annex A in the Authority line; no numbered clause changed), not independently reviewed. The annotated v0.1.0 PREVIEW tag identifies revision 6 (D-190), not this revision; that tag is not a release and not an approval; section 16 stays PROVISIONAL. Nothing here is accepted, weighted or credited by this file, and another repository may rely on the tagged revision only as a provisional dependency.
-Authority: this is the sole normative source for the public command, state, event and backend interfaces. Schemas ([motion-command.schema.json](motion-command.schema.json) and the others) are machine-readable renderings of it; on any conflict this document wins and the schema is corrected. Section 2 of [Annex A](MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md) is part of this contract: where the numbered clauses are silent, its interpretations I-1 to I-44 are normative, except the deferred entries named here; where an interpretation and a numbered clause conflict, the clause governs. Deferred entries are not normative. Deferred as apparent conflicts (annex section 4) until the Owner decides them: I-24, I-33, I-34 and I-35 of KOS-MOTION-003; I-41 of KOS-MOTION-004; I-36 and I-38 of KOS-MOTION-005. Deferred because no conformance ID exercises them (annex section 5) until a contract revision settles their semantics and conformance coverage: I-1, I-4, I-18 and I-35 of KOS-MOTION-003; I-42 of KOS-MOTION-004; I-36 of KOS-MOTION-005. Normative only in the normative part that the detail entry in the annex states, because conformance IDs exercise only that part (coverage Partial): I-2, I-3, I-7, I-11, I-17, I-21, I-27 and I-28 of KOS-MOTION-003; I-37 and I-39 of KOS-MOTION-005. Their informative and deferred parts are not normative. No entry is normative beyond what the conformance plan defines for its conformance IDs and their tests assert. A deferral takes nothing away from a numbered clause that states the same. Error codes are defined in [ERROR_CODES.md](ERROR_CODES.md). Rationale is in [MOTION_DECISIONS.md](../architecture/MOTION_DECISIONS.md); architecture is in [MOTION_ARCHITECTURE.md](../architecture/MOTION_ARCHITECTURE.md).
+Status: DRAFT revision 8 (revision 7 plus the Owner's decisions of 2026-12-31 on the six apparent conflicts of Annex A: clarifications in 9.5, 11.5, 13.4 and 15.1 and of `BACKEND_REJECTED_DISPATCH` in ERROR_CODES.md, I-45 and I-46 in Annex A section 2, open items 8 to 10, and section 21, which states the interface of the next contract version and changes nothing in version 0.1.0), not independently reviewed. Merging this revision records the draft; it does not approve the contract. The annotated v0.1.0 PREVIEW tag identifies revision 6 (D-190), not this revision; that tag is not a release and not an approval; section 16 stays PROVISIONAL. Nothing here is accepted, weighted or credited by this file, and another repository may rely on the tagged revision only as a provisional dependency.
+Authority: this is the sole normative source for the public command, state, event and backend interfaces. Schemas ([motion-command.schema.json](motion-command.schema.json) and the others) are machine-readable renderings of it; on any conflict this document wins and the schema is corrected. Section 2 of [Annex A](MOTION_CONTRACT_ANNEX_A_INTERPRETATIONS.md) is part of this contract: where the numbered clauses are silent, its interpretations I-1 to I-46 are normative, except the deferred entries named here; where an interpretation and a numbered clause conflict, the clause governs. Deferred entries are not normative. Deferred as apparent conflicts (annex section 4), which the Owner decided on 2026-12-31 in favour of the clauses, until the implementation follows the clauses or a later revision makes them normative: I-24, I-33, I-34 and I-35 of KOS-MOTION-003; I-41 of KOS-MOTION-004; I-36 and I-38 of KOS-MOTION-005. Deferred because no conformance ID exercises them (annex section 5) until a contract revision settles their semantics and conformance coverage: I-1, I-4, I-18 and I-35 of KOS-MOTION-003; I-42 and I-46 of KOS-MOTION-004; I-36 of KOS-MOTION-005. Normative only in the normative part that the detail entry in the annex states, because conformance IDs exercise only that part (coverage Partial): I-2, I-3, I-7, I-11, I-17, I-21, I-27 and I-28 of KOS-MOTION-003; I-37 and I-39 of KOS-MOTION-005. Their informative and deferred parts are not normative. No entry is normative beyond what the conformance plan defines for its conformance IDs and their tests assert. A deferral takes nothing away from a numbered clause that states the same. Error codes are defined in [ERROR_CODES.md](ERROR_CODES.md). Rationale is in [MOTION_DECISIONS.md](../architecture/MOTION_DECISIONS.md); architecture is in [MOTION_ARCHITECTURE.md](../architecture/MOTION_ARCHITECTURE.md).
 
 The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119. A section marked PROVISIONAL depends on an unpinned upstream contract and MUST NOT be frozen in a tagged release until that contract is pinned. A v0.1.0 PREVIEW tag (D-190) identifies a revision and does not freeze a PROVISIONAL section: such a section carries no compatibility promise until the upstream contract is pinned and may change in a later revision without a MAJOR version.
 
@@ -234,7 +234,7 @@ A movement command or `HOLD` arriving while the slot is occupied is rejected `TA
 
 9.4 `CANCEL` and `CLEAR_FAULT` do not compete for the slot.
 
-9.5 A movement command accepted while the joint is `HOLDING` passes the other preconditions and, when it starts, explicitly releases the hold through the backend interface. If the release fails, the command ends `FAILED(BACKEND_REJECTED_DISPATCH)` and the hold state is re-evaluated from backend confirmation, not assumed. `STOP` also ends a hold. A hold that fails or loses valid feedback follows section 13.
+9.5 A movement command accepted while the joint is `HOLDING` passes the other preconditions and, when it starts, explicitly releases the hold through the backend interface. If the release fails, the command ends `FAILED(BACKEND_REJECTED_DISPATCH)` and the hold state is re-evaluated from backend confirmation, not assumed. `STOP` also ends a hold. A hold that fails or loses valid feedback follows section 13: loss of required feedback on a `HOLDING` joint raises the joint fault `FEEDBACK_LOST` (11.5, 13.4), whether or not a command is running.
 
 ## 10. Time, timeouts and termination (AD-009, AD-027, AD-032)
 
@@ -274,7 +274,7 @@ A movement command or `HOLD` arriving while the slot is occupied is rejected `TA
 
 11.4 Commands that depend on current position or velocity (`HOLD`, completion evaluation) MUST NOT rely on stale or invalid feedback.
 
-11.5 Loss of required feedback during execution (`feedback_required = true`) raises joint fault `FEEDBACK_LOST` and requests a controlled stop through the backend if supported. The response is governed by `feedback_timeout_policy` (3.6) and declared backend capabilities; Motion MUST NOT assume `HOLD` is safe. If feedback is not required, the joint's health becomes `DEGRADED` (reason `FEEDBACK_OPTIONAL_UNAVAILABLE`) and the running command and others permitted by `degradation_policy` (13.8) continue.
+11.5 Loss of required feedback during execution, or on a joint whose control state is `HOLDING` (9.5), (`feedback_required = true`) raises joint fault `FEEDBACK_LOST` and requests a controlled stop through the backend if supported. For a running command, `feedback_required`, `max_feedback_age_ms` and `feedback_timeout_policy` are those of the configuration bound to the command (3.3); for a `HOLDING` joint with no command running, they are those of the active configuration. The response is governed by `feedback_timeout_policy` (3.6) and declared backend capabilities; Motion MUST NOT assume `HOLD` is safe. If feedback is not required, the joint's health becomes `DEGRADED` (reason `FEEDBACK_OPTIONAL_UNAVAILABLE`) and the running command and others permitted by `degradation_policy` (13.8) continue.
 
 ## 12. Completion (AD-012)
 
@@ -319,6 +319,8 @@ Joint state is reported as the pair, so a running command is never hidden by a h
 | `CLEAR_FAULT` accepted but not yet applied | Accepted only when no movement or termination was active (13.6). If a new fault or termination begins after acceptance and before the atomic clearance, it ends `FAILED` with the new fault code; neither fault is cleared |
 | Confirmed `HOLD` (`HOLDING`) | Not a command in flight; the hold is released by the stop, health becomes `FAULTED`, control state follows confirmation |
 
+Loss of required feedback on a `HOLDING` joint with no command running (9.5, 11.5) is a joint fault `FEEDBACK_LOST` like any other: Motion requests the stop, the hold is released as in the row for a confirmed `HOLD`, and health becomes `FAULTED`.
+
 The termination bound is neither restarted nor duplicated by a fault. Interrupted commands MUST NOT resume after recovery. A backend fault creates a joint fault record on each affected joint. The backend fault condition ends when the backend reports healthy (event `BACKEND_FAULT_CLEARED`); that does not clear the joint fault records.
 
 13.5 State reported after a fault: the joint record reports `health_state = FAULTED`, the `control_state`, the `fault_ids`, `feedback_status`, and the last valid `measured_position` and `measured_velocity` with `last_valid_feedback_at` and `is_current`. `is_current` is true only when the feedback is valid and fresh under the configured freshness policy; otherwise it is false. When `is_current` is false the measured values are last-known values only and MUST NOT be presented as current.
@@ -360,7 +362,7 @@ Policy permission versus runtime admissibility. A `degradation_policy` grants pe
 
 ## 15. Command history (AD-017)
 
-15.1 Motion maintains a queryable record per submission: `client_id`, `client_request_id`, `command_id` (if accepted), operation and target, `submitted_at`, `accepted_at`, `execution_started_at`, `completed_at`, `lifecycle_history` (state, phase, reason, timestamp), `validation_result`, `result`, `fault_references`, `backend_reference`, `config_version`, `config_digest`, `authorization_outcome` and the effective deadline and timeouts.
+15.1 Motion maintains a queryable record per submission: `client_id`, `client_request_id`, `command_id` (if accepted), operation and target, `submitted_at`, `accepted_at`, `execution_started_at`, `completed_at`, `lifecycle_history` (state, phase, reason, timestamp), `validation_result`, `result`, `fault_references`, `backend_reference`, `config_version`, `config_digest`, `authorization_outcome` and the effective deadline and timeouts. An identical repeated submission (7.4) is recorded on the record of the submission it repeats, as a replay entry that stays queryable through that record; it gets no record of its own. A `REQUEST_ID_CONFLICT` rejection is a submission of its own and gets its own record.
 
 15.2 History distinguishes rejected from accepted submissions, never silently overwrites an earlier result, has configurable retention, and does not assume permanent storage. High-frequency telemetry is stored separately.
 
@@ -429,6 +431,9 @@ Reserved (valid identifiers, always rejected `UNSUPPORTED_*` in v0.1.0): `joint_
 5. Whether the public API is a library interface, a message schema or both; the contract is transport-independent.
 6. Minimum idempotency and history retention values the program wants.
 7. Exact current wording of AC-002 versus configuration-owned limits (see `tasks/KOS-MOTION-001/AC_AMENDMENT_PROPOSALS.md`).
+8. Which reason a `CLEAR_FAULT` ends `FAILED` with when a termination begins in its acceptance window and no new fault follows (13.4, 13.6). The clauses name only the new fault's code.
+9. What becomes of a movement command when the backend refuses the termination that a `STOP` requested before accepting an attempt (6.2, 9.3, 10.6): the `STOP` ends `FAILED(BACKEND_REJECTED_DISPATCH)`, but the clauses do not say whether the movement keeps running, stays in its termination phase under the bound, or is faulted.
+10. The version string of the next contract version (section 21), set from the section 1.2 classification of its changes, and whether Motion accepts version 0.1.0 submissions for a transition period.
 
 ## 20. Traceability to acceptance criteria
 
@@ -441,3 +446,27 @@ Reserved (valid identifiers, always rejected `UNSUPPORTED_*` in v0.1.0): `joint_
 | AC-005 transport and driver details below the contract | 2.1, 14.2, 17 |
 
 Requirements outside AC-001 to AC-005 (idempotency, authorization, configuration binding, feedback and completion, events and history) are listed in `tasks/KOS-MOTION-001/AC_AMENDMENT_PROPOSALS.md` as proposed additions, not as silent changes.
+
+## 21. Interface of the next contract version
+
+21.1 Scope. This section states how the next contract version names its schemas, carries its version and reports errors. It follows the Owner's choice of 2026-12-31 for all contract repositories (kritva-program D-252; the PROPOSED interface standard KSTD-CON-001 in kritva-standard `planning/INTERFACE_CONTRACT_STANDARD.proposed.md`). It changes nothing in version 0.1.0: the schemas in this directory and the implementation serve version 0.1.0 until they adopt the next version together, under a task (proposed: KOS-MOTION-007). Where this section and sections 1.1 or 7.1 differ, section 21 governs the next version only. Section 1.2 makes these changes MAJOR; the version string is open item 10.
+
+21.2 Version. Every message that Motion accepts or publishes (command, submission result, command status, joint state and event) carries a top-level `contract_version`. Each schema accepts exactly its own contract version (`"const"`). Motion rejects a submission whose `contract_version` it does not support `UNSUPPORTED_CONTRACT_VERSION`, whatever part of the version differs, and states the versions it supports. Robot configuration's `config_version` is not a contract version (3.3).
+
+21.3 Schema names. Every schema uses JSON Schema draft 2020-12, and its `$id` is `urn:kritva:motion:contract:<name>:<version>`, where `<name>` is the file name without `.schema.json` (for example `motion-submission-result`) and `<version>` is the contract version of 21.2. A `$ref` from one Motion schema to another uses that URN.
+
+21.4 Errors. The submission result replaces `error` (7.1) with `errors`, a list present when `result` is `REJECTED` and absent when it is `ACCEPTED`. Each entry has `code`, `severity`, `message` and an optional `detail` object, and no other member. `severity` is `ERROR` or `WARNING`; this contract defines no warning, so every entry is `ERROR`. `code` is one of the admission rejection codes of ERROR_CODES.md section 1, listed in the schema as a closed list (`"enum"`); adding, removing or changing a code is a contract change. The conflicting `target` or `command_id` that `error` carried moves into `detail`. Clients decide by `code`, never by `message`.
+
+21.5 Not error reports. `reason_code` in command status, fault codes in events and joint state, and termination causes describe state, not a rejected request. They keep their form, and 21.4 does not apply to them.
+
+21.6 What breaks. A client or a stored result written for version 0.1.0 is not compatible with the next version:
+
+| Change | Effect on existing clients and results |
+|---|---|
+| `contract_version` accepts one version (21.2) | Every command that carries `0.1.0` or another version is rejected `UNSUPPORTED_CONTRACT_VERSION`; today any version with MAJOR 0 is admitted |
+| `errors` replaces `error` (21.4) | A client that reads `error.code`, `error.target` or `error.command_id` of a rejection finds nothing; it reads `errors[].code` and `errors[].detail`. A version 0.1.0 submission result fails the new schema, and a new result fails the version 0.1.0 schema |
+| `contract_version` in every message (21.2) | Submission results, command status, joint state and events gain a required member, so a reader that checks them against the version 0.1.0 schemas, which forbid unknown members, rejects them |
+| URN `$id` (21.3) | A schema registry or `$ref` keyed by the web address `https://github.com/KritvaOS/kritva-motion/contract/...` no longer resolves |
+| Replay of a stored result (7.4) | A result stored under version 0.1.0 keeps its old form. The stores are in memory only (KOS-MOTION-005), so no stored result outlives a restart into the next version |
+
+Repositories that pin Motion at an earlier commit (kritvaos-community's harness and the interface notes of kritva-skill) are not affected until they move their pin.
