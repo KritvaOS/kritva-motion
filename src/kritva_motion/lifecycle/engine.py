@@ -840,11 +840,18 @@ class LifecycleEngine:
             self._ensure_running(c, now_ms, utc, res)
 
     def termination_refused(self, command_id, backend_reference, now_ms, utc=None):
-        """The backend refuses a STOP's termination request before accepting any attempt (contract 6.2,
-        ERROR_CODES BACKEND_REJECTED_DISPATCH). The STOP, and every STOP that joined it, ends
-        FAILED(BACKEND_REJECTED_DISPATCH); the control state does not change (2.4 a) and no fault is
-        created. A refusal is only modelled for an attempt a STOP owns (I-24); for any other command
-        the bound alone decides, and the input is ignored and recorded."""
+        """The backend refuses a termination request before accepting any attempt (contract 6.2,
+        ERROR_CODES BACKEND_REJECTED_DISPATCH). Every STOP waiting on that request ends
+        FAILED(BACKEND_REJECTED_DISPATCH) when the refusal arrives; the control state does not change
+        (2.4 a) and no fault is created.
+        - A STOP that owns the attempt (nothing was active, I-6) ends with it, with every STOP that
+          joined it, and the attempt's outcome is REFUSED.
+        - A STOP that asked for the termination of an active movement or pending HOLD (9.3), and every
+          STOP that joined that request before the refusal, end the same way (KOS-MOTION-007 PR-01,
+          contract revision 9). The command being terminated stays in its termination phase under its
+          bound (10.6): without confirmation it ends FAILED(TERMINATION_UNCONFIRMED). A STOP that arrives
+          after the refusal joins that phase and the bound decides it.
+        A refusal of a request no STOP waits on is ignored and recorded; the bound decides."""
         self._advance(now_ms)
         res = Result(command_id=command_id)
         c = self._commands.get(command_id)
@@ -854,13 +861,25 @@ class LifecycleEngine:
             self._ignore(res, "termination_refused", command_id, "reference_mismatch", now_ms)
         elif c.state in m.TERMINAL_STATES:
             self._ignore(res, "termination_refused", command_id, "terminal", now_ms)
-        elif c.operation != "STOP" or c.term is None or c.term["outcome"] != "PENDING":
+        elif c.term is None or c.term["outcome"] != "PENDING":
             self._ignore(res, "termination_refused", command_id, "not_a_stop_attempt", now_ms)
         elif c.term["backend_accepted_ms"] is not None:
             self._ignore(res, "termination_refused", command_id, "already_accepted", now_ms)
-        else:
+        elif c.operation == "STOP":
             c.term["outcome"] = "REFUSED"
             self._move(c, "FAILED", "BACKEND_REJECTED_DISPATCH", now_ms, utc, "TERMINATION_REFUSED", res)
+        elif c.term.get("refused_ms") is not None:
+            self._ignore(res, "termination_refused", command_id, "duplicate", now_ms)
+        else:
+            waiting = [x for x in self._commands.values()
+                       if x.ref_id == c.command_id and x.command_id != c.command_id and x.operation == "STOP"
+                       and x.state not in m.TERMINAL_STATES]
+            if not waiting:
+                self._ignore(res, "termination_refused", command_id, "not_a_stop_attempt", now_ms)
+            else:
+                c.term["refused_ms"] = now_ms
+                for x in waiting:
+                    self._move(x, "FAILED", "BACKEND_REJECTED_DISPATCH", now_ms, utc, "TERMINATION_REFUSED", res)
         return res
 
     def hold_confirmed(self, command_id, backend_reference, now_ms, utc=None):

@@ -351,6 +351,28 @@ class TestControlConformance(unittest.TestCase):
         x3 = running_move(e3, 1)
         e3.terminate(x3, "STOP_REQUESTED", 2)
         self.assertEqual([x["reason"] for x in e3.termination_refused(x3, "ref-" + x3, 3).ignored], ["not_a_stop_attempt"])
+        # KOS-MOTION-007 PR-01 (contract 6.2, revision 9): a STOP that asked for the termination of an active movement,
+        # and every STOP that joined it, ends FAILED(BACKEND_REJECTED_DISPATCH) when the backend refuses the request,
+        # not when the bound expires. The movement stays in its termination phase under the bound.
+        e7 = S.engine()
+        x7 = running_move(e7, 1)
+        s7 = e7.submit(S.stop_cmd(), 2, **S.AUTH).command_id
+        j7 = e7.submit(S.stop_cmd(), 3, **S.AUTH).command_id                       # joins the movement's request
+        self.assertEqual([e7.command(i)["references"] for i in (s7, j7)], [x7, x7])
+        e7.termination_refused(x7, "ref-" + x7, 4)
+        self.assertEqual(states(e7, s7, j7), [("FAILED", "BACKEND_REJECTED_DISPATCH")] * 2)
+        self.assertEqual((e7.command(x7)["state"], e7.command(x7)["termination"]["outcome"]), ("RUNNING", "PENDING"))
+        snap = e7.joint_state("joint-1", 4)
+        self.assertEqual((snap["control_state"], snap["health_state"], e7.faults("joint-1")), ("ACTIVE", "READY", []))
+        self.assertEqual([x["reason"] for x in e7.termination_refused(x7, "ref-" + x7, 5).ignored], ["duplicate"])
+        late = e7.submit(S.stop_cmd(), 6, **S.AUTH).command_id                     # after the refusal: joins, the bound decides
+        self.assertEqual(e7.command(late)["references"], x7)
+        self.assertEqual(states(e7, late), [("ACCEPTED", None)])
+        e7.tick(2 + BOUND)
+        self.assertEqual(states(e7, x7, late, s7), [("FAILED", "TERMINATION_UNCONFIRMED"), ("FAILED", "TERMINATION_UNCONFIRMED"),
+                                                    ("FAILED", "BACKEND_REJECTED_DISPATCH")])
+        snap = e7.joint_state("joint-1", 2 + BOUND)
+        self.assertEqual((snap["control_state"], snap["health_state"]), ("UNKNOWN", "FAULTED"))
         # backend loss on an active, holding or terminating joint sets UNKNOWN (2.4 c); an idle joint stays IDLE
         e4 = S.engine()
         running_move(e4, 1)
