@@ -241,7 +241,7 @@ class TestRealManifest(unittest.TestCase):
         ids = [e["id"] for e in m["entries"]]
         self.assertEqual(sorted(ids), sorted(rows))
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(rows), 124)
+        self.assertEqual(len(rows), 128)   # 124, plus 4 IDs added in plan revision 5 (contract revision 8)
 
 
 if __name__ == "__main__":
