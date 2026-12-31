@@ -303,6 +303,14 @@ class TestTerminationSemantics(unittest.TestCase):
             stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
             self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
 
+        with self.subTest(case="a STOP of a running movement that the backend refuses ends FAILED(BACKEND_REJECTED_DISPATCH) at once"):
+            e, co, pub, sink, sim, d, cid = self.running(joint_script(termination={"answer": "refuse", "reason": "NOT_NOW"}))
+            stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 20, "2026-11-15T00:00:20Z", **S.AUTH)
+            self.assertEqual(view(e, stop.command_id)[0::2], ("FAILED", "BACKEND_REJECTED_DISPATCH"))
+            self.assertEqual(view(e, cid)[:2], ("RUNNING", "TERMINATING"))      # the movement stays under its bound
+            d.poll(1020)
+            self.assertEqual(view(e, cid)[0::2], ("FAILED", "TERMINATION_UNCONFIRMED"))
+
         with self.subTest(case="a STOP with nothing running is confirmed only by a bound confirmation"):
             e, co, pub, sink, sim, d = build({"joints": {J1: joint_script(termination={"answer": "accept", "confirm": {"after_ms": 10}})}})
             stop = d.submit(A, S.stop_cmd(client_request_id="req-s"), 10, "2026-11-15T00:00:10Z", **S.AUTH)
